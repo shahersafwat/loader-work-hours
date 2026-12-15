@@ -1,0 +1,6 @@
+com.loader.workhours:color/ic_launcher_background = 0x7f010000
+com.loader.workhours:drawable/ic_launcher_foreground = 0x7f020000
+com.loader.workhours:drawable/ic_work = 0x7f020001
+com.loader.workhours:mipmap/ic_launcher = 0x7f030000
+com.loader.workhours:mipmap/ic_launcher_round = 0x7f030001
+com.loader.workhours:style/AppTheme = 0x7f040000

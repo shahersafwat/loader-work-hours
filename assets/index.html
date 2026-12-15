@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>ساعات اللودر</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="xlsx.full.min.js"></script>
+<script defer src="report-layout.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 1.6"/></symbol>
+  <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/><circle cx="9.5" cy="7" r="1.85"/><circle cx="15" cy="12" r="1.85"/><circle cx="9.5" cy="17" r="1.85"/></symbol>
+  <symbol id="icon-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.8 10.7 15.2 6.8M8.8 13.3l6.4 3.9"/></symbol>
+  <symbol id="icon-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="icon-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1"/></symbol>
+  <symbol id="icon-cal" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M4 10h16M8 4v4m8-4v4"/></symbol>
+  <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.2-6.7-1.4 1.4M6.7 17.3l-1.4 1.4m13.4 0-1.4-1.4M6.7 6.7 5.3 5.3"/></symbol>
+  <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M19.8 14.4A8.5 8.5 0 0 1 9.6 4.2a8.5 8.5 0 1 0 10.2 10.2Z"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="icon-prev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="icon-next" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="icon-share" viewBox="0 0 24 24"><circle cx="17.2" cy="5.8" r="2.4"/><circle cx="6.8" cy="12" r="2.4"/><circle cx="17.2" cy="18.2" r="2.4"/><path d="M8.9 10.9 15.1 6.9M8.9 13.1l6.2 4"/></symbol>
+  <symbol id="icon-export" viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m13.5 6 4.5 4.5M4 20l4.7-1 11-11a2.1 2.1 0 0 0-3.7-3.7l-11 11z"/></symbol>
+<symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16m-10 4v5m4-5v5M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+<symbol id="icon-oil" viewBox="0 0 24 24"><path d="M12 3C9 7.7 5.5 11.5 5.5 15.5a6.5 6.5 0 1 0 13 0C18.5 11.5 15 7.7 12 3Z"/><path d="M9 16a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="icon-warning" viewBox="0 0 24 24"><path d="M10.5 5 3.7 17a1.5 1.5 0 0 0 1.3 2.3h14a1.5 1.5 0 0 0 1.3-2.3L13.5 5a1.7 1.7 0 0 0-3 0Z"/><path d="M12 9v4m0 3h.01"/></symbol>
+  <symbol id="icon-import" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/></symbol>
+  <symbol id="icon-drop" viewBox="0 0 24 24"><path d="M12 3.5c-3 4.4-6 7.9-6 11.4a6 6 0 0 0 12 0c0-3.5-3-7-6-11.4Z"/><path d="M9.5 15.5a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
+  <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V10h-5.5"/></symbol>
+  <symbol id="icon-theme-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="icon-table" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9m6-9v9"/></symbol>
+</defs></svg>
+<div class="app" id="app">
+<header class="header">
+  <div class="brand"><span class="app-icon"><svg><use href="#icon-clock"/></svg></span><div><h1>ساعات اللودر</h1><p>سجل ساعات العمل والورديات</p></div></div>
+  <div class="header-actions">
+    <button type="button" id="theme-btn" class="icon-btn" aria-label="المظهر: تلقائي" title="المظهر: تلقائي"><svg><use href="#icon-theme-auto"/></svg></button>
+    <button type="button" id="save-share" class="icon-btn" aria-label="حفظ ومشاركة ملف الإكسل" title="حفظ ومشاركة"><svg><use href="#icon-share"/></svg></button>
+    <button type="button" id="settings" class="icon-btn" aria-label="الإعدادات"><svg><use href="#icon-settings"/></svg></button>
+  </div>
+</header>
+<div class="tabs" role="tablist" aria-label="صفحات التطبيق">
+  <button id="tab-entry" type="button" role="tab" aria-controls="entry" aria-selected="true" aria-label="تسجيل وردية"><svg><use href="#icon-plus"/></svg> تسجيل وردية</button>
+  <button id="tab-log" type="button" role="tab" aria-controls="log" aria-selected="false" aria-label="السجل اليومي"><svg><use href="#icon-list"/></svg> السجل اليومي</button>
+  <button id="tab-oil" type="button" role="tab" aria-controls="oil" aria-selected="false" aria-label="زيت المحرك"><svg><use href="#icon-oil"/></svg> زيت المحرك</button>
+  <button id="tab-gas" type="button" role="tab" aria-controls="gas" aria-selected="false" aria-label="الجاز"><svg><use href="#icon-drop"/></svg> الجاز</button>
+  <button id="tab-month" type="button" role="tab" aria-controls="month" aria-selected="false"><svg><use href="#icon-table"/></svg> الشهر</button>
+</div>
+<div id="sample" class="sample" hidden>معاينة ببيانات تجريبية</div>
+<main>
+<section id="month" role="tabpanel" aria-labelledby="tab-month" hidden>
+  <div id="month-view"></div>
+</section>
+<section id="entry" role="tabpanel" aria-labelledby="tab-entry">
+  <form id="entry-form" novalidate>
+  <div class="card form-card">
+    <div class="card-heading"><h2 id="form-title">بيانات الوردية</h2><p>اختار اليوم والوردية، وبعدها حدد الوقتين.</p></div>
+    <label class="field-label" for="work-date">التاريخ</label>
+    <div class="date-row">
+          <div class="date-field field"><svg><use href="#icon-cal"/></svg><span id="date-label" dir="auto"></span><input type="date" id="work-date" aria-label="تاريخ بداية الوردية" min="1900-01-01" max="9999-12-31" required></div>
+      <button type="button" class="date-today" id="entry-today" aria-label="إعادة تعيين لليوم" title="إعادة تعيين لليوم"><svg><use href="#icon-refresh"/></svg></button>
+    </div>
+    <fieldset class="shift"><legend class="field-label">الوردية</legend><div class="segments">
+      <label><input type="radio" name="shift" value="am" checked><span><svg><use href="#icon-sun"/></svg> صباحي</span></label>
+      <label><input type="radio" name="shift" value="pm"><span><svg><use href="#icon-moon"/></svg> مسائي</span></label>
+    </div></fieldset>
+    <div class="time-fields">
+      <div><label for="pick-start" class="field-label">وقت العمل</label><button class="field time-field" type="button" id="pick-start" aria-haspopup="dialog"><svg><use href="#icon-clock"/></svg><bdi id="start-val">حدد الوقت</bdi></button></div>
+      <div><label for="pick-end" class="field-label">وقت رجوع اللودر</label><button class="field time-field" type="button" id="pick-end" aria-haspopup="dialog"><svg><use href="#icon-clock"/></svg><bdi id="end-val">حدد الوقت</bdi></button></div>
+    </div>
+    <div class="diesel-field">
+      <label for="diesel" class="field-label">صرف جاز اليوم (اختياري)</label>
+      <div class="field"><svg><use href="#icon-oil"/></svg><input id="diesel" type="text" inputmode="decimal" placeholder="مثلاً ٢٠" autocomplete="off" aria-label="صرف جاز اليوم"></div>
+      <p class="day-hours-echo">رقم واحد لليوم كله — هو نفسه «المنصرف» في الشهر وتاب الجاز.</p>
+    </div>
+    <fieldset class="shift area-choice"><legend class="field-label">منطقة العمل</legend><div class="segments">
+      <label><input type="radio" name="area" value="فرد ولم" checked><span>فرد ولم</span></label>
+      <label><input type="radio" name="area" value="فرد ولم وتحميل"><span>فرد ولم وتحميل</span></label>
+    </div></fieldset>
+  </div>
+  <div class="card duration-card" aria-live="polite">
+    <div class="duration-top"><div><div class="kicker">مدة العمل</div><div id="duration" class="duration-val">لسه ما اتحسبتش</div></div><span class="app-icon duration-icon"><svg><use href="#icon-clock"/></svg></span></div>
+    <p id="explain">اختار وقت العمل ووقت رجوع اللودر عشان تحسب المدة.</p>
+  </div>
+  <p class="message error" id="entry-error" role="alert" hidden></p>
+  <button type="submit" id="save" class="primary" disabled><svg><use href="#icon-check"/></svg><span id="save-label">حفظ اليوم</span></button>
+  <p id="save-summary" class="save-summary" aria-live="polite"></p>
+  <button type="button" id="cancel-edit" class="secondary" hidden>إلغاء التعديل</button>
+  <button type="button" id="delete-entry" class="secondary danger-text" hidden>حذف الوردية</button>
+  </form>
+</section>
+<section id="log" role="tabpanel" aria-labelledby="tab-log" hidden>
+  <div class="card summary-card">
+    <div class="month-picker"><button type="button" class="icon-btn" id="prev-month" aria-label="الشهر السابق"><svg><use href="#icon-prev"/></svg></button>
+    <div class="month-display"><span id="month-label"></span><input type="month" id="month-input" aria-label="اختار شهر العرض" min="1900-01" max="9999-12"></div>
+    <button type="button" class="icon-btn" id="next-month" aria-label="الشهر التالي"><svg><use href="#icon-next"/></svg></button></div>
+    <div class="totals"><div><span class="kicker">إجمالي الشهر</span><strong id="month-total">٠ ساعة</strong></div><div class="ot-card"><span class="kicker">الأوفر تايم</span><strong id="overtime-total">٠ ساعة</strong><span class="ot-sub">فوق الـ ٨ ساعات</span></div></div>
+  </div>
+  <div class="section-head"><div><h2>السجل اليومي</h2><p id="log-meta"></p></div><button type="button" id="export" class="export"><svg><use href="#icon-export"/></svg><bdi>Excel</bdi></button></div>
+  <div id="log-days" class="log-days"></div>
+  <p class="log-note">كل وردية بتتحسب على تاريخ بدايتها، حتى لو خلصت بعد نص الليل.</p>
+</section>
+<section id="gas" role="tabpanel" aria-labelledby="tab-gas" hidden>
+  <div id="gas-view"></div>
+</section>
+<section id="oil" role="tabpanel" aria-labelledby="tab-oil" hidden>
+  <div class="card oil-card" id="oil-card">
+    <div class="oil-top"><div><div class="kicker">عداد الصيانة</div><h2>زيت المحرك</h2></div><span class="app-icon"><svg><use href="#icon-oil"/></svg></span></div>
+    <div id="oil-alert" class="oil-alert" role="status" hidden><svg><use href="#icon-warning"/></svg><div><strong>حان ميعاد تغيير الزيت</strong><p id="oil-alert-copy"></p></div></div>
+    <div class="oil-reading"><strong id="oil-used"></strong><span id="oil-limit"></span></div>
+    <progress class="oil-progress" id="oil-progress" aria-label="ساعات العمل من فترة تغيير الزيت" value="0" max="4200"></progress>
+    <p class="oil-remaining" id="oil-remaining"></p>
+    <div class="oil-breakdown">
+      <div><span class="kicker">ساعات سابقة</span><strong id="oil-prior"></strong></div>
+      <div><span class="kicker">من الورديات</span><strong id="oil-shifts"></strong></div>
+      <button type="button" class="row-action" id="oil-edit-prior"><svg><use href="#icon-edit"/></svg> تعديل</button>
+    </div>
+    <div class="oil-breakdown oil-since">
+      <div><span class="kicker">تاريخ آخر تغيير زيت</span><strong id="oil-since-label"></strong></div>
+      <button type="button" class="row-action" id="oil-edit-since"><svg><use href="#icon-cal"/></svg> تحديد التاريخ</button>
+    </div>
+    <p class="oil-base" id="oil-base"></p>
+    <button type="button" id="oil-change" class="primary"><svg><use href="#icon-check"/></svg> غيّرت الزيت</button>
+  </div>
+  <div class="section-head"><div><h2>سجل تغييرات الزيت</h2><p id="oil-history-meta"></p></div></div>
+  <button type="button" class="secondary oil-add-note" id="oil-add-note"><svg><use href="#icon-plus"/></svg> سجّل تغيير زيت في يوم</button>
+  <div id="oil-history" class="card oil-history"></div>
+</section>
+</main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="sheet" class="sheet" aria-labelledby="sheet-title"><div class="sheet-body" id="sheet-body">
+  <div class="sheet-drag" id="sheet-drag"><span></span></div>
+  <div class="sheet-header"><h2 id="sheet-title"></h2><button type="button" id="sheet-close" class="icon-btn" aria-label="إغلاق"><svg><use href="#icon-close"/></svg></button></div>
+  <div id="sheet-content"></div>
+</div></dialog>
+</body>
+</html>
