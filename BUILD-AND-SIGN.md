@@ -1,7 +1,7 @@
 # ساعات اللودر — source, build and signing
 
-Package `com.loader.workhours`. Current tree = versionName 9.13, versionCode 140
-(the signed build shipped as `/downloads/loader-work-hours-v9.13-build140-<hash>.apk`).
+Package `com.loader.workhours`. Current tree = versionName 9.15, versionCode 212
+(the signed build shipped as `/downloads/loader-work-hours-v9.15-build212-532e1043.apk`).
 
 versionName can now change length: `patch_manifest2.py` rebuilds the manifest string pool
 instead of overwriting the old entry in place, so 9.9 -> 9.10 works (it patches the file's
@@ -244,6 +244,28 @@ its own hours.
 - Duration arithmetic, month/overall totals and the export are untouched.
   Verified: identical export bytes and identical totals versus build 88 for the
   same dataset.
+
+## What v9.15 / build 212 changed
+
+Launcher icon only. He sent a picture (loader + clock + gears on a warm dark plate) and said
+it becomes the icon of ساعات اللودر, «من غير ما تغير حاجه» — nothing else in the app may change.
+
+- `icon-src/loader-hours-icon-source.jpg` is the master art; `icon-src/make_icon.py` regenerates
+  every icon resource from it. Crop inside the baked rounded-square frame, then the artwork sits
+  on a 108dp canvas at 284/432 (65.8%): its edge midpoints land at 142px from the centre, inside
+  the 144px radius of a circle mask, so circle, squircle and rounded-square masks all show the
+  loader whole.
+- `res-src/res/drawable-<dpi>/ic_launcher_foreground.png` replaces the old vector foreground; the
+  adaptive icon keeps its `@drawable/ic_launcher_foreground` reference and resource id (0x7f020000)
+  because a bitmap drawable set is still that one resource, just with density variants.
+- `color/ic_launcher_background` moved from `#14161b` to `#141210` to match the plate.
+- Legacy `mipmap-*/ic_launcher.png` (rounded square) and `ic_launcher_round.png` (circle) redrawn
+  from the same art for launchers and system screens that still use bitmaps.
+- Everything else is untouched: every file in `assets/` and `classes.dex` are byte-identical to
+  9.14 build 211, and `res/drawable/ic_work.xml` and both adaptive-icon XMLs are unchanged.
+  `APP_BUILD` in `app.js` is therefore still 211, so the footer says 211 while the package is 212.
+- Resource table rebuilt with `res-src/ids.txt`, so color/drawable/mipmap/style/string keep the ids
+  the dex and the manifest reference.
 
 ## What v9.10 / build 137 changed
 
