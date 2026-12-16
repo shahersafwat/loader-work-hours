@@ -15,9 +15,6 @@ const localIcon = n => `<svg aria-hidden="true"><use href="#icon-${n}"/></svg>`;
 const validDate = s => typeof s === 'string' && /^(19\d\d|[2-9]\d{3})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s) && dateKey(fromDate(s)) === s;
 const validMonth = s => typeof s === 'string' && /^(19\d\d|[2-9]\d{3})-(0[1-9]|1[0-2])$/.test(s);
 const validTime = n => Number.isInteger(n) && n >= 0 && n < 1440;
-/* رقم التواصل: بيتحفظ في إعدادات التطبيق. فاضي يعني الكارت مش بيظهر. */
-function cleanContact(v){ return typeof v==='string' && /^[0-9]{8,15}$/.test(v.trim()) ? v.trim() : ''; }
-function contactNumber(){ return cleanContact(state && state.contact); }
 const span = (start,end) => end < start ? 1440 + end - start : end - start;
 const mins = row => span(row.start,row.end);
 const sum = list => list.reduce((total,r) => total + mins(r), 0);
@@ -97,7 +94,7 @@ function applyTheme(){
 const bridge = window.WorkHours;
 /* الإصدار زي ما التطبيق نفسه بيقراه من الموبايل */
 /* رقم البناء الظاهر جنب الإصدار: ملف الـmanifest بيسمح بـ٣ حروف بس للاسم، فالبناء بيبان من هنا */
-const APP_BUILD=140;
+const APP_BUILD=139;
 function appVersionLabel(){
   try { if(bridge && typeof bridge.appVersion==='function'){ const v=String(bridge.appVersion()||'').trim(); if(v) return v+' · بناء '+APP_BUILD; } } catch(_) {}
   return '';
@@ -119,7 +116,7 @@ const validOilChange = o => o && Number.isInteger(o.at) && o.at>0 && o.at<=86400
 function initialOil(o) {
   return {limit:validOilLimit(o?.limit)?o.limit:70, prior:validPrior(o?.prior)?o.prior:0, baseline:validSeq(o?.baseline)?o.baseline:null, since:validDate(o?.since)?o.since:null, quiet:o?.quiet===true, history:Array.isArray(o?.history)?o.history.filter(validOilChange).sort((a,b)=>b.at-a.at):[]};
 }
-const freshState = () => ({rows:[],accent:'indigo',theme:'auto',oil:initialOil(),notes:{},seq:0,report:{months:{},order:[]},diesel:{in:null,opening:null,setAt:null},tabs:TAB_IDS.slice(),lastArea:'فرد ولم',lastExport:null,contact:''});
+const freshState = () => ({rows:[],accent:'indigo',theme:'auto',oil:initialOil(),notes:{},seq:0,report:{months:{},order:[]},diesel:{in:null,opening:null,setAt:null},tabs:TAB_IDS.slice(),lastArea:'فرد ولم',lastExport:null});
 function readNotes(o) {
   return o && typeof o==='object' ? Object.fromEntries(Object.entries(o).filter(([d,v])=>validDate(d)&&typeof v==='string'&&v.trim()).map(([d,v])=>[d,v.slice(0,2000)])) : {};
 }
@@ -140,6 +137,11 @@ function repairReport(rep){
       const day={area:typeof d.area==='string'?d.area.slice(0,200):'',oil:typeof d.oil==='string'?d.oil.slice(0,2000):'',
         hours:n(d.hours),out:n(d.out),in:n(d.in)};
       if(n(d.diesel)!==null) day.diesel=n(d.diesel);
+      const ol=[];
+      if(Array.isArray(d.others)) for(const o of d.others){ const l=(typeof o==='number')?o:Number(o&&o.l); if(isFinite(l)&&l>0) ol.push({l:Math.round(l*100)/100,n:(o&&typeof o.n==='string')?o.n.slice(0,300):''}); }
+      else if(n(d.other)!==null&&d.other>0) ol.push({l:Math.round(d.other*100)/100,n:typeof d.otherNote==='string'?d.otherNote.slice(0,300):''});
+      if(ol.length) day.others=ol;
+      if(Array.isArray(d.zeros)){ const zs=d.zeros.filter(c=>typeof c==='string'&&/^[B-EHJK]$/.test(c)); if(zs.length) day.zeros=zs; }
       if(typeof d.inSrc==='string') day.inSrc=d.inSrc;
       if(typeof d.dzSrc==='string') day.dzSrc=d.dzSrc;
       if(d.src&&typeof d.src==='object'&&!Array.isArray(d.src)){
@@ -306,7 +308,6 @@ function normalizeState(value) {
     lastExport:(data.lastExport&&typeof data.lastExport.name==='string'&&data.lastExport.name.length<=120)?{name:data.lastExport.name,at:(typeof data.lastExport.at==='number'&&isFinite(data.lastExport.at))?data.lastExport.at:null}:null,
     shareErr:(typeof data.shareErr==='string'&&data.shareErr.length<=300)?data.shareErr:null,
     shareTrace:(typeof data.shareTrace==='string'&&data.shareTrace.length<=300)?data.shareTrace:null,
-    contact:cleanContact(data.contact),
     dieselIsOut:true};
 }
 
@@ -819,8 +820,7 @@ function pickTime(which) {
 }
 /* كارت التواصل: بيفتح واتساب على رقمه من غير أي صلاحية جديدة */
 function contactWhatsApp(){
-  const num=contactNumber();
-  if(!num) return;
+  const num='201111765275';
   const url='https://wa.me/'+num;
   try {
     if(bridge && typeof bridge.openUrlPkg==='function'){
@@ -829,7 +829,7 @@ function contactWhatsApp(){
       if(bridge.openUrlPkg('tel:+'+num,null)) return;
     }
   } catch(_) {}
-  toast('مقدرتش أفتح واتساب ولا الاتصال. الرقم: +'+num);
+  toast('مقدرتش أفتح واتساب ولا الاتصال. الرقم: +20 111 176 5275');
 }
 /* مشاركة ملف التطبيق نفسه: بيتكتب في التنزيلات وبيتبعت زي ملف الإكسل بالظبط */
 const clockStamp=()=>new Date().toTimeString().slice(0,8);
@@ -842,7 +842,7 @@ function shareTap(){
   shareTapAt=n; shareApp();
 }
 function shareApp(){
-  const name='loader-hours-9.13-'+APP_BUILD+'.apk';
+  const name='loader-hours-9.12-'+APP_BUILD+'.apk';
   const tile=$('do-share-app');
   if(tile) tile.classList.add('is-pressed');
   const finish=(direct,copy)=>{
@@ -911,23 +911,13 @@ function settings() {
       <button type="button" class="secondary" id="do-restart-app">${localIcon('refresh')} إعادة تشغيل التطبيق</button>
       <p class="app-version" id="app-version-line">${appVersionLabel()?'الإصدار <bdi dir="ltr">'+escHtml(appVersionLabel())+'</bdi>':''}</p>
     </div>
-    <div class="set-block"><h2>رقم التواصل</h2>
-      <p class="sheet-copy">الرقم اللي كارت «تواصل» بيفتح واتساب عليه. لو سيبته فاضي، الكارت مش بيظهر.</p>
-      <form id="contact-setting" novalidate>
-        <input class="field" id="contact-input" type="text" inputmode="tel" dir="ltr" autocomplete="off" maxlength="15" placeholder="201234567890" value="${escHtml(contactNumber())}">
-        <p class="sheet-copy">أرقام إنجليزي من غير + ولا مسافات، بكود الدولة (٢٠ لمصر).</p>
-        <p class="message error" id="contact-error" role="alert" hidden></p>
-        <button class="primary" type="submit">حفظ الرقم</button>
-        ${contactNumber()?'<button type="button" class="secondary danger-text" id="contact-clear">مسح الرقم</button>':''}
-      </form>
-    </div>
     <div class="app-footer">
       <p class="app-credit">تصميم التطبيق: <span class="app-credit-name">المهندس شاهر صفوت</span></p>
-      <div class="contact-block${contactNumber()?'':' one'}">
-        ${contactNumber()?`<button type="button" class="contact-tile" id="contact-wa" aria-label="تواصل على واتساب">
+      <div class="contact-block">
+        <button type="button" class="contact-tile" id="contact-wa" aria-label="تواصل على واتساب">
           <span class="contact-glyph"><svg aria-hidden="true"><use href="#icon-whatsapp"/></svg></span>
           <span class="contact-label">تواصل</span>
-        </button>`:''}
+        </button>
         <button type="button" class="contact-tile" id="do-share-app" aria-label="مشاركة التطبيق">
           <span class="contact-glyph"><svg aria-hidden="true"><use href="#icon-share"/></svg></span>
           <span class="contact-label">مشاركة التطبيق</span>
@@ -945,18 +935,6 @@ function settings() {
   }));
   if($('do-share-last')) $('do-share-last').onclick=()=>{closeSheet();shareLast();};
   if($('do-backups')) $('do-backups').onclick=backupsScreen;
-  const contactForm=$('contact-setting');
-  if(contactForm) contactForm.onsubmit=e=>{
-    e.preventDefault();
-    const raw=cleanContact(arabicDigits($('contact-input').value).replace(/[^0-9]/g,''));
-    if(!raw){ $('contact-error').textContent='اكتب الرقم بأرقام إنجليزي، من ٨ لـ١٥ رقم، من غير + ولا مسافات.'; $('contact-error').hidden=false; return; }
-    if(!saveState({...state,contact:raw})){ $('contact-error').textContent='الحفظ ما تمش. جرّب تاني.'; $('contact-error').hidden=false; return; }
-    settings(); toast('تم حفظ رقم التواصل.');
-  };
-  if($('contact-clear')) $('contact-clear').onclick=()=>{
-    if(!saveState({...state,contact:''})){ toast('الحفظ ما تمش. جرّب تاني.'); return; }
-    settings(); toast('اتمسح رقم التواصل.');
-  };
   if($('contact-wa')) $('contact-wa').onclick=e=>{ e.preventDefault(); contactWhatsApp(); };
   /* التابة بتتولّى من الليسنر العام (click + pointerup مع منع التكرار)، مش من onclick هنا،
      عشان لو الشيت اتعمل تاني والزرار اتغير ما يضيعش الربط. */
@@ -1106,8 +1084,51 @@ function monthDiesel(key){
   const opening=typeof m.opening==='number'?m.opening:null;
   const inTotal=Math.round((t.in||0)*100)/100, out=Math.round((t.out||0)*100)/100;
   const left=Math.round(((opening||0)+inTotal-out)*100)/100;
-  const perHour=t.hours>0?Math.round((out/t.hours)*100)/100:null;
-  return {opening,inTotal,out,left,perHour,hours:t.hours};
+  /* استهلاك السولار لكل ساعة = (المنصرف − جاز لاستخدام تاني) ÷ الساعات. الحساب هنا وبس. */
+  const other=monthOther(key), net=Math.round((out-other)*100)/100;
+  const perHour=t.hours>0?Math.round((net/t.hours)*100)/100:null;
+  return {opening,inTotal,out,other,net,left,perHour,hours:t.hours};
+}
+/* كل حركة «جاز لاستخدام تاني» بتتخزن لوحدها في اليوم: قائمة others = [{l: لترات, n: سبب}] */
+function dayOthers(rec){
+  const out=[];
+  if(rec&&Array.isArray(rec.others)){
+    for(const o of rec.others){ const l=typeof o==='number'?o:Number(o&&o.l); if(isFinite(l)&&l>0) out.push({l:Math.round(l*100)/100,n:(o&&typeof o.n==='string')?o.n:''}); }
+  } else if(rec&&typeof rec.other==='number'&&rec.other>0){
+    out.push({l:Math.round(rec.other*100)/100,n:typeof rec.otherNote==='string'?rec.otherNote:''});
+  }
+  return out;
+}
+function monthOther(key){ const days=(monthRecord(key)||{}).days||{}; let t=0; for(const dk of Object.keys(days)){ for(const o of dayOthers(days[dk])) t+=o.l; } return Math.round(t*100)/100; }
+/* جاز لاستخدام تاني: الرقم محفوظ في اليوم، وسطره بيتكتب في خانة «تغير الزيت» (F) مع ملاحظة اليوم */
+function otherLineText(litres,reason){
+  const n=Math.round((typeof litres==='number'?litres:0)*100)/100;
+  if(!(n>0)) return '';
+  const numTxt=(n%1===0)?String(n):String(n);
+  const why=typeof reason==='string'?reason.trim():'';
+  return 'تم إخراج '+numTxt+' لتر جاز لاستخدام تاني'+(why?' ('+why+')':'');
+}
+function fCellText(rec){
+  const note=rec&&typeof rec.oil==='string'?rec.oil.trim():'';
+  const lines=dayOthers(rec).map(o=>otherLineText(o.l,o.n)).filter(Boolean);
+  if(!lines.length) return note;
+  const all=lines.join(' — ');
+  /* سطر الجاز الأول، وبعديه ملاحظته هو لو اليوم ليه ملاحظة */
+  return note?(all+' — '+note):all;
+}
+/* سطر «تم إخراج … لتر جاز لاستخدام تاني» اللي في الخانة بيتقري تاني كحركة، مش كملاحظة */
+const OTHER_LINE_RE=/^\s*تم\s*إخراج\s*([0-9]+(?:\.[0-9]+)?)\s*لتر\s*جاز\s*لاستخدام\s*تاني\s*(?:\(([^)]*)\))?\s*$/;
+function splitOtherFromNote(text){
+  const raw=typeof text==='string'?text:'';
+  if(!raw.trim()) return {oil:'',others:[]};
+  const parts=raw.split(/\s*—\s*|\n+/);
+  const keep=[], others=[];
+  for(const part of parts){
+    const m=OTHER_LINE_RE.exec(part);
+    if(m){ const l=Number(m[1]); if(isFinite(l)&&l>0) others.push({l:Math.round(l*100)/100,n:(m[2]||'').trim()}); continue; }
+    if(part.trim()) keep.push(part.trim());
+  }
+  return {oil:keep.join(' — '),others};
 }
 function dieselMoves(key){
   const days=(monthRecord(key)||{}).days||{}, out=[];
@@ -1115,23 +1136,27 @@ function dieselMoves(key){
     const rec=days[dk]||{};
     if(typeof rec.in==='number'&&rec.in>0) out.push({dk,kind:'in',litres:rec.in,src:rec.inSrc||'sheet'});
     if(typeof rec.diesel==='number'&&rec.diesel>0) out.push({dk,kind:'out',litres:rec.diesel,src:rec.dzSrc||'sheet'});
+    dayOthers(rec).forEach((o,i)=>out.push({dk,kind:'other',litres:o.l,note:o.n,idx:i,src:'other'}));
   }
-  return out.sort((a,b)=>b.dk.localeCompare(a.dk)||(a.kind===b.kind?0:(a.kind==='in'?-1:1)));
+  const rank=k=>k==='in'?0:k==='out'?1:2;
+  return out.sort((a,b)=>b.dk.localeCompare(a.dk)||(rank(a.kind)-rank(b.kind)));
 }
 function moveSource(kind,src){
   if(kind==='in') return src==='btn'?'من زر ＋ وارد جاز':src==='day'?'من محرر اليوم':'من الشيت';
+  if(kind==='other') return 'جاز خرج لاستخدام تاني';
   return src==='shift'?'من ورديات اليوم':src==='day'?'من محرر اليوم':'من الشيت';
 }
 function dieselMovesBlock(key){
   const moves=dieselMoves(key);
-  const rows=moves.length?moves.map(mv=>`<button type="button" class="diesel-move ${mv.kind}" data-dk="${mv.dk}" data-kind="${mv.kind}">
-      <span class="dm-top"><span class="dm-kind">${mv.kind==='in'?'وارد':'صرف'}</span><strong class="dm-litres">${mv.kind==='in'?'+':'−'}${fmtNum(mv.litres)}</strong></span>
+  const rows=moves.length?moves.map(mv=>`<button type="button" class="diesel-move ${mv.kind}" data-dk="${mv.dk}" data-kind="${mv.kind}" data-idx="${mv.idx===undefined?'':mv.idx}">
+      <span class="dm-top"><span class="dm-kind">${mv.kind==='in'?'وارد':mv.kind==='other'?'استخدام تاني':'صرف'}</span><strong class="dm-litres">${mv.kind==='in'?'+':'−'}${fmtNum(mv.litres)}</strong></span>
       <span class="dm-sub">${dayFmt.format(fromDate(mv.dk))} · ${moveSource(mv.kind,mv.src)}</span>
       <span class="dm-go">تعديل</span></button>`).join('')
     : '<p class="log-note">لسه مفيش حركة جاز في الشهر ده. سجّل صرف الجاز مع الوردية، أو اضغط «＋ وارد جاز» لما يدخل جاز.</p>';
   return `<div class="diesel-moves"><div class="diesel-moves-head"><span class="kicker">حركة الجاز · ${monthTitleWithYear(key)}</span><span class="kicker">${moves.length?num(moves.length)+' حركة':''}</span></div>${rows}</div>`;
 }
-function editDieselMove(dk,kind){
+function editDieselMove(dk,kind,idx){
+  if(kind==='other'){ editDieselOther(dk,idx); return; }
   const rec=dayRecord(dk.slice(0,7),dk)||{};
   const cur=kind==='in'?(typeof rec.in==='number'?rec.in:null):(dayDiesel(dk)>0?dayDiesel(dk):null);
   const title=(kind==='in'?'وارد جاز':'صرف جاز')+' · '+dateFmt.format(fromDate(dk));
@@ -1158,12 +1183,12 @@ function editDieselMove(dk,kind){
 let gasFilter='all', gasFilterMonth=null;
 function gasMovesHtml(key,moves){
   const f=gasFilter;
-  const pills=`<div class="dm-filter" role="group" aria-label="فلترة حركة الجاز">${[['all','الكل'],['in','وارد'],['out','صرف']].map(([v,l])=>`<button type="button" data-f="${v}" aria-pressed="${f===v}">${l}</button>`).join('')}</div>`;
-  const row=mv=>`<button type="button" class="diesel-move ${mv.kind}" data-dk="${mv.dk}" data-kind="${mv.kind}">
-      <span class="dm-top"><span class="dm-kind">${mv.kind==='in'?'وارد':'صرف'}</span><strong class="dm-litres">${mv.kind==='in'?'+':'−'}${fmtNum(mv.litres)}</strong></span>
+  const pills=`<div class="dm-filter" role="group" aria-label="فلترة حركة الجاز">${[['all','الكل'],['in','وارد'],['out','صرف'],['other','استخدام تاني']].map(([v,l])=>`<button type="button" data-f="${v}" aria-pressed="${f===v}">${l}</button>`).join('')}</div>`;
+  const row=mv=>`<button type="button" class="diesel-move ${mv.kind}" data-dk="${mv.dk}" data-kind="${mv.kind}" data-idx="${mv.idx===undefined?'':mv.idx}">
+      <span class="dm-top"><span class="dm-kind">${mv.kind==='in'?'وارد':mv.kind==='other'?'استخدام تاني':'صرف'}</span><strong class="dm-litres">${mv.kind==='in'?'+':'−'}${fmtNum(mv.litres)}</strong></span>
       <span class="dm-sub">${dayFmt.format(fromDate(mv.dk))} · ${moveSource(mv.kind,mv.src)}</span>
       <span class="dm-go">تعديل</span></button>`;
-  const ins=moves.filter(m=>m.kind==='in'), outs=moves.filter(m=>m.kind==='out');
+  const ins=moves.filter(m=>m.kind==='in'), outs=moves.filter(m=>m.kind==='out'), others=moves.filter(m=>m.kind==='other');
   const totalOf=arr=>Math.round(arr.reduce((t,m)=>t+m.litres,0)*100)/100;
   const groupHead=(label,cls,arr)=>`<div class="dm-group-head"><span class="kicker ${cls}">${label}</span><span class="dm-group-total">${fmtNum(totalOf(arr))} لتر · ${num(arr.length)} حركة</span></div>`;
   let body='';
@@ -1171,13 +1196,15 @@ function gasMovesHtml(key,moves){
     if(!moves.length){ body='<p class="log-note">لسه مفيش حركة جاز في الشهر ده. اضغط «＋ صرف جاز» لما اللودر ياخد جاز، أو «＋ وارد جاز» لما يدخل جاز.</p>'; }
     else {
       body=(ins.length?groupHead('الوارد','in',ins)+ins.map(row).join(''):'<div class="dm-group-head"><span class="kicker in">الوارد</span><span class="dm-group-total">مفيش وارد</span></div>')
-        +(outs.length?groupHead('الصرف','out',outs)+outs.map(row).join(''):'<div class="dm-group-head"><span class="kicker out">الصرف</span><span class="dm-group-total">مفيش صرف</span></div>');
+        +(outs.length?groupHead('الصرف','out',outs)+outs.map(row).join(''):'<div class="dm-group-head"><span class="kicker out">الصرف</span><span class="dm-group-total">مفيش صرف</span></div>')
+        +(others.length?groupHead('جاز لاستخدام تاني','other',others)+others.map(row).join(''):'');
     }
   } else {
-    const arr=f==='in'?ins:outs;
-    body=arr.length?arr.map(row).join(''):`<p class="log-note">${f==='in'?'مفيش وارد جاز في الشهر ده.':'مفيش صرف جاز في الشهر ده.'}</p>`;
+    const arr=f==='in'?ins:f==='other'?others:outs;
+    const none=f==='in'?'مفيش وارد جاز في الشهر ده.':f==='other'?'مفيش جاز لاستخدام تاني في الشهر ده.':'مفيش صرف جاز في الشهر ده.';
+    body=arr.length?arr.map(row).join(''):`<p class="log-note">${none}</p>`;
   }
-  const shown=f==='all'?moves.length:(f==='in'?ins.length:outs.length);
+  const shown=f==='all'?moves.length:(f==='in'?ins.length:f==='other'?others.length:outs.length);
   return `<div class="diesel-moves"><div class="diesel-moves-head"><span class="kicker">حركة الجاز · ${monthTitleWithYear(key)}</span><span class="kicker">${moves.length?num(shown)+' حركة':''}</span></div>${pills}${body}</div>`;
 }
 function renderGas(){
@@ -1198,8 +1225,8 @@ function renderGas(){
       <div class="${over?'over':''}"><span class="kicker">${over?'على الحساب':'المتبقي'}</span><strong>${fmtNum(Math.abs(d.left))}</strong></div>
     </div>
     <p class="log-note">المتبقي = رصيد أول المدة + الوارد − المنصرف. المنصرف هو اللي بتسجله في حركة صرف الجاز، وهو نفسه عمود «المنصرف» في جدول الشهر والتصدير.</p>
-    <div class="gas-perhour"><span class="kicker">استهلاك السولار لكل ساعة</span><strong>${d.perHour===null?'—':fmtNum(d.perHour)}</strong><small>${d.hours>0?`${fmtNum(d.out)} لتر ÷ ${duration(Math.round(d.hours*60))}`:''}</small></div>
-    <div class="gas-actions"><button type="button" class="secondary" id="gas-add-in">＋ وارد جاز</button><button type="button" class="primary" id="gas-add-out">＋ صرف جاز</button></div>
+    <div class="gas-perhour"><span class="kicker">استهلاك السولار لكل ساعة</span><strong>${d.perHour===null?'—':fmtNum(d.perHour)}</strong><small>${d.hours>0?`${fmtNum(d.net)} لتر${d.other>0?' (بعد '+fmtNum(d.other)+' لاستخدام تاني)':''} ÷ ${duration(Math.round(d.hours*60))}`:''}</small></div>
+    <div class="gas-actions"><button type="button" class="secondary" id="gas-add-in">＋ وارد جاز</button><button type="button" class="primary" id="gas-add-out">＋ صرف جاز</button><button type="button" class="secondary" id="gas-add-other">＋ جاز لاستخدام تاني</button></div>
     ${gasMovesHtml(key,moves)}
   </div>`;
   $('gas-prev').onclick=()=>changeMonth(-1,true);
@@ -1228,9 +1255,46 @@ function renderGas(){
     openEl.addEventListener('blur',save);
   }
   $('gas-add-in').onclick=()=>addDieselIn(month);
-  $('gas-add-out').onclick=()=>addDieselOut(month);
+  $('gas-add-out').onclick=()=>addDieselOut(month); $('gas-add-other').onclick=()=>addDieselOther(month);
   box.querySelectorAll('.dm-filter button').forEach(b=>b.onclick=()=>{ gasFilter=b.dataset.f; renderGas(); });
-  box.querySelectorAll('.diesel-move').forEach(b=>b.onclick=()=>editDieselMove(b.dataset.dk,b.dataset.kind));
+  box.querySelectorAll('.diesel-move').forEach(b=>b.onclick=()=>editDieselMove(b.dataset.dk,b.dataset.kind,b.dataset.idx));
+}
+
+/* معاينة خانة «تغير الزيت» (F) لليوم اللي اختاره: بتتعرض زي ما هي، والسطر اللي هيتضاف بعدها */
+function otherDayPreview(){
+  const dkEl=$('other-date'), dk=dkEl?dkEl.value:'';
+  if(!dk||!validDate(dk)) return '<span class="kicker">خانة «تغير الزيت» (F)</span><p class="sheet-copy">اختار التاريخ الأول عشان تشوف الملاحظة اللي في اليوم ده.</p>';
+  const rec=dayRecord(dk.slice(0,7),dk)||{};
+  const note=typeof rec.oil==='string'?rec.oil.trim():'';
+  const raw=latin($('other-litres')?$('other-litres').value:'').trim();
+  const n=Number(raw);
+  const line=(isFinite(n)&&n>0)?otherLineText(n,($('other-reason')?$('other-reason').value:'').trim()):'';
+  const finalTxt=fCellText({oil:note,others:(line?[{l:n,n:($('other-reason')?$('other-reason').value:'').trim()}]:[])});
+  const out=[`<span class="kicker">خانة «تغير الزيت» (F) · ${dateFmt.format(fromDate(dk))}</span>`];
+  if(line) out.push(`<p class="sheet-copy">والسطر اللي هيتضاف في أول الخانة: <bdi>${escHtml(line)}</bdi></p>`);
+  out.push(note?`<p class="sheet-copy">وبعده ملاحظتك: <bdi class="note-preview-text">${escHtml(note)}</bdi></p>`:'<p class="sheet-copy">اليوم ده مفيهوش ملاحظة في الخانة.</p>');
+  if(finalTxt) out.push(`<p class="sheet-copy">الخانة هتبقى: <bdi class="note-preview-final">${escHtml(finalTxt)}</bdi></p>`);
+  return out.join('');
+}
+function addDieselOther(key){ const today=dateKey(), inMonth=today.slice(0,7)===key; openSheet('جاز لاستخدام تاني · '+monthTitleWithYear(key),`<p class="sheet-copy">اكتب اليوم واللترات اللي خرجت من التانك لاستخدام تاني مش للودر، والسبب. الرقم ده بينزل من «المنصرف» في حساب استهلاك السولار لكل ساعة بس، ورصيد الجاز والمتبقي مش بيتغيروا.</p><form id="gas-other-form" novalidate><label class="field-label" for="other-date">التاريخ</label><input class="field" id="other-date" type="date" value="${inMonth?today:key+'-01'}" min="${key}-01" max="${key}-31"><div id="other-daynote" class="note-preview" aria-live="polite"></div><label class="field-label" for="other-litres">اللترات</label><input class="field" id="other-litres" type="text" inputmode="decimal" placeholder="٠"><label class="field-label" for="other-reason">السبب</label><input class="field" id="other-reason" type="text" placeholder="مثال: ٢٠٠ لتر للجليدر"><p id="other-error" class="message error" role="alert" hidden></p><button type="submit" class="primary">حفظ</button></form>`); const f=$('gas-other-form'), err=$('other-error'); const drawDay=()=>{ const el=$('other-daynote'); if(el) el.innerHTML=otherDayPreview(); }; drawDay(); ['other-date','other-litres','other-reason'].forEach(id=>{ const el=$(id); if(el){ el.addEventListener('change',drawDay); el.addEventListener('input',drawDay); } }); f.onsubmit=e=>{ e.preventDefault(); const dk=$('other-date').value, raw=latin($('other-litres').value).trim(), reason=$('other-reason').value.trim(); const n=Number(raw); if(!/^\d+(\.\d{1,2})?$/.test(raw)||!isFinite(n)||n<=0){ err.textContent='اكتب عدد لترات أكبر من صفر.'; err.hidden=false; return; } if(!validMonth(dk.slice(0,7))){ err.textContent='اختار تاريخ صحيح.'; err.hidden=false; return; } const days={...((monthRecord(dk.slice(0,7))||{}).days||{})}; const rec={...(days[dk]||{})}; rec.others=[...dayOthers(rec),{l:Math.round(n*100)/100,n:reason}]; delete rec.other; delete rec.otherNote; days[dk]=rec; const months={...reportOf().months, [dk.slice(0,7)]:{...((reportOf().months||{})[dk.slice(0,7)]||{}), days}}; if(!saveState({...state, report:{...reportOf(), months}})){ err.textContent='الحفظ ما تمش. جرّب تاني.'; err.hidden=false; return; } closeSheet(); renderGas(); toast('اتسجل جاز لاستخدام تاني.'); }; }
+function editDieselOther(dk,idx){
+  const rec=dayRecord(dk.slice(0,7),dk)||{}, list=dayOthers(rec), i=Number(idx)||0, cur=list[i]||{l:null,n:''};
+  openSheet('جاز لاستخدام تاني · '+dateFmt.format(fromDate(dk)),`<p class="sheet-copy">الحركة دي بتنزل من «المنصرف» في حساب استهلاك السولار لكل ساعة بس، ورصيد الجاز مش بيتغير. عدّل الرقم، أو امسح الحركة خالص.</p><form id="other-edit-form" novalidate><label class="field-label" for="other-edit-litres">اللترات</label><input class="field" id="other-edit-litres" type="text" inputmode="decimal" value="${cur.l===null?'':fmtNum(cur.l)}" placeholder="مثال ٢٠٠"><label class="field-label" for="other-edit-reason">السبب</label><input class="field" id="other-edit-reason" type="text" value="${(cur.n||'').replace(/"/g,'&quot;')}" placeholder="اختياري"><p class="message error" id="other-edit-error" role="alert" hidden></p><button type="submit" class="primary">حفظ التعديل</button><button type="button" class="secondary danger-text" id="other-edit-delete">حذف الحركة</button><button type="button" class="secondary" id="other-edit-cancel">رجوع</button></form>`);
+  $('other-edit-cancel').onclick=closeSheet;
+  const fail=m=>{ const el=$('other-edit-error'); el.textContent=m; el.hidden=false; };
+  $('other-edit-form').onsubmit=e=>{
+    e.preventDefault();
+    const raw=latin($('other-edit-litres').value).trim(), n=Number(raw), why=$('other-edit-reason').value.trim();
+    if(!/^\d+(\.\d{1,2})?$/.test(raw)||!isFinite(n)||n<=0){ fail('اكتب عدد لترات أكبر من صفر.'); return; }
+    const next=list.slice(); next[i]={l:Math.round(n*100)/100,n:why};
+    if(!updateDayField(dk,{others:next})){ fail('الحفظ ما تمش. جرّب تاني.'); return; }
+    closeSheet(); renderGas(); renderLog(); renderMonth(); toast('تم حفظ الحركة.');
+  };
+  $('other-edit-delete').onclick=()=>{
+    const next=list.filter((_,j)=>j!==i);
+    if(!updateDayField(dk,{others:next.length?next:null})){ fail('الحذف ما تمش. جرّب تاني.'); return; }
+    closeSheet(); renderGas(); renderLog(); renderMonth(); toast('اتمسحت الحركة، والاستهلاك رجع للعمود كله.');
+  };
 }
 function addDieselOut(key){
   const today=dateKey(), inMonth=today.slice(0,7)===key;
@@ -1323,7 +1387,7 @@ function wireDieselBlock(){
   const add=$('log-diesel-add');
   if(add) add.onclick=()=>addDieselIn(month);
   const wrap=$('log-diesel');
-  if(wrap) wrap.querySelectorAll('.diesel-move').forEach(b=>b.onclick=()=>editDieselMove(b.dataset.dk,b.dataset.kind));
+  if(wrap) wrap.querySelectorAll('.diesel-move').forEach(b=>b.onclick=()=>editDieselMove(b.dataset.dk,b.dataset.kind,b.dataset.idx));
 }
 function editOilSince(){
   const cur=state.oil.since||'';
@@ -1612,7 +1676,8 @@ function exportSourceUpdates(year){
         put('D'+row,'n',am?hmSheet(am.end):null);
         put('E'+row,'n',am?hmSheet(am.start):null);
       }
-      if(!sameText(rec.oil,src.oil)) put('F'+row,'s',rec.oil||null);
+      const fCur=fCellText(rec);
+      if(!sameText(fCur,src.oil)) put('F'+row,'s',fCur||null);
       if(!sameText(rec.area,src.area)) put('G'+row,'s',rec.area||null);
       const shifts=state.rows.filter(r=>r.date===dk);
       const hv=typeof rec.hours==='number'?encHours(Math.round(rec.hours*60)):(shifts.length?encHours(shiftsUnionMins(shifts)):null);
@@ -1918,15 +1983,21 @@ function importWorkbook(b64){
       const dt=new Date(a3.getFullYear(),a3.getMonth(),a3.getDate()+d), r=3+d;
       const get=c=>ws[c+r]?ws[c+r].v:undefined;
       const pm=pairPM(get('C'),get('B')), am=pairAM(get('E'),get('D'));
-      const oilText=txtRaw(get('F')), area=txtOrEmpty(get('G'));
+      const oilRaw=txtRaw(get('F')), area=txtOrEmpty(get('G'));
+      const oilSplit=splitOtherFromNote(oilRaw), oilText=oilSplit.oil;
+      /* خانات فيها صفر مكتوب في ملفه: بتتكتب صفر في التصدير مش فاضية */
+      const zeroCols=[];
+      for(const [col,v] of [['B',get('B')],['C',get('C')],['D',get('D')],['E',get('E')],['H',get('H')],['J',get('J')],['K',get('K')]]){
+        if(typeof v==='number'&&v===0) zeroCols.push(col);
+      }
       const hoursRaw=numOrNull(get('H')), out=numOrNull(get('J')), inc=numOrNull(get('K'));
       /* H مكتوبة ساعات ودقايق (٤.٠٤ = ٤ ساعات و٤ دقايق) */
       const hoursMins=hoursRaw===null?null:hoursToMins(hoursRaw);
       const hours=hoursMins===null?null:Math.round((hoursMins/60)*100)/100;
       if(d===0){ const op=numOrNull(get('L')); if(op!==null){ m.opening=op; m.openingSrc=op; } }
-      if(!pm&&!am&&!oilText&&!area&&hours===null&&out===null&&inc===null) continue;
+      if(!pm&&!am&&!oilText&&!area&&!oilSplit.others.length&&!zeroCols.length&&hours===null&&out===null&&inc===null) continue;
       const dk=dateKey(dt);
-      m.days[dk]={area,oil:oilText,hours,out,in:inc,...(inc!==null?{inSrc:'sheet'}:{})};
+      m.days[dk]={area,oil:oilText,hours,out,in:inc,...(inc!==null?{inSrc:'sheet'}:{}),...(oilSplit.others.length?{others:oilSplit.others}:{}),...(zeroCols.length?{zeros:zeroCols}:{})};
       /* بصمة اللي كان في الملف: التصدير بيكتب الخانات اللي اتغيرت بس */
       const src={};
       if(pm) src.pm=[pm.start,pm.end];
@@ -1936,7 +2007,8 @@ function importWorkbook(b64){
       if(inc!==null) src.in=inc;
       const areaRaw=txtRaw(get('G'));
       if(areaRaw) src.area=areaRaw;
-      if(oilText) src.oil=oilText;
+      if(oilRaw) src.oil=oilRaw;
+      if(oilSplit.others.length) src.others=oilSplit.others.length;
       if(Object.keys(src).length) m.days[dk].src=src;
       dayCount++;
       if(pm) newRows.set(dk+'/pm',{date:dk,shift:'pm',start:pm.start,end:pm.end});
@@ -1978,6 +2050,8 @@ function importWorkbook(b64){
   const last=keysOut.filter(k=>Object.keys(shifted.months[k].days).length);
   R.month=last.length?last[last.length-1]:keysOut[keysOut.length-1];
   month=R.month;
+  /* بنحتفظ بالملف اللي استورده عشان التصدير يكتب فيه هو، مش في ورقة من عندنا */
+  try{ keyWrite('srcbook',b64); }catch(_){}
   return {ok:true,months:keysOut.length,monthsWithData,days:dayCount,first:keysOut[0],last:keysOut[keysOut.length-1],fileYear,yearConflicts};
 }
 /* سنة مكتوبة صريحة في التاب: من اسم الشيت، أو من خانة في صف العنوان جنب اسم الشهر */
@@ -2213,7 +2287,7 @@ function updateDayField(dk,patch){
   for(const [k,v] of Object.entries(patch)){
     if(v===null||v===undefined) delete day[k]; else day[k]=v;
   }
-  const empty=!day.area&&!day.oil&&day.hours===null&&day.out===null&&day.in===null&&typeof day.diesel!=='number';
+  const empty=!day.area&&!day.oil&&day.hours===null&&day.out===null&&day.in===null&&typeof day.diesel!=='number'&&!(Array.isArray(day.others)&&day.others.length);
   if(empty) delete mrec.days[dk]; else mrec.days[dk]=day;
   if(!rep.order.includes(key)){ rep.order.push(key); rep.order.sort(); }
   const rows=state.rows.map(r=>{ if(r.date!==dk||r.diesel===undefined) return r; const c={...r}; delete c.diesel; return c; });
@@ -2492,14 +2566,14 @@ function b64bytes(u8){let s='';const CH=0x8000;for(let i=0;i<u8.length;i+=CH)s+=
 const xmlEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const serialOf=d=>Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5);
 function isDataSlot(coord){
-  const m=/^([A-M])(\d+)$/.exec(coord); if(!m) return false;
+  const m=/^([A-L])(\d+)$/.exec(coord); if(!m) return false;
   const c=m[1], r=+m[2];
   if(r>=3&&r<=33) return true;
-  if(r===34) return c==='K'||c==='L'||c==='M';
-  if(r===36) return c==='H'||c==='I'||c==='K';
-  if(r===37||r===38) return c==='K';
-  if(r===39) return c==='D'||c==='K';
-  if(r>=40&&r<=43) return c==='K';
+  if(r===34) return c==='J'||c==='K'||c==='L';
+  if(r===36) return c==='H'||c==='J';
+  if(r===37||r===38) return c==='J';
+  if(r===39) return c==='D'||c==='J';
+  if(r>=40&&r<=43) return c==='J';
   return false;
 }
 /* الخصم اللي هو كاتبه في سطر ٣٤ (زي SUM(J3:J33)-200). بنستخدمه في السولار لكل ساعة
@@ -2578,112 +2652,86 @@ function monthCellMap(key){
   const set=(c,v)=>{cells[c]=v;};
   const r2=n=>Math.round(n*100)/100;
   const y=+key.slice(0,4), mo=+key.slice(5,7);
-  const dayHours={};
+  const hoursRow={};
+  const val=ref=>{ const c=cells[ref]; if(!c) return null; if(typeof c.n==='number') return c.n; if(typeof c.v==='number') return c.v; return null; };
+  /* الصفوف: ٣ = أول يوم، ٣٣ = آخر يوم، والعمود A سلسلة تواريخ بتزيد يوم */
   for(let i=0;i<31;i++){
     const dt=new Date(y,mo-1,1+i), r=3+i, dk=dateKey(dt);
-    set('A'+r,{n:serialOf(dt)});
-    if(dk.slice(0,7)===key){
-      const rec=dayRecord(key,dk)||{}, b=bal.rows[i];
-      const pm=shiftRow(dk,'pm'), am=shiftRow(dk,'am');
-      if(pm){ set('C'+r,{n:encSheet(pm.start)}); set('B'+r,{n:encSheet(pm.end)}); }
-      if(am){ set('E'+r,{n:encSheet(am.start)}); set('D'+r,{n:encSheet(am.end)}); }
-      if(rec.oil) set('F'+r,{s:rec.oil});
-      if(rec.area) set('G'+r,{s:rec.area});
-      /* ساعات اليوم في الملف اللي التطبيق بيطلعه: عمود للساعات الكاملة وعمود للدقايق */
-      if(pm||am||typeof rec.hours==='number'){
-        const dm=logDayMinutes(dk);
-        dayHours[r]=dm/60;
-        set('H'+r,{n:Math.floor(dm/60)});
-        set('I'+r,{n:dm%60});
-      }
-      const dOut=dayOut(dk); if(dOut.total>0||(rec&&typeof rec.out==='number')) set('K'+r,{n:dOut.total});
-      if(typeof rec.in==='number') set('L'+r,{n:rec.in});
-      if(r===3){ if(typeof m.opening==='number') set('M3',{n:m.opening}); }
-      else set('M'+r,{f:`J${r-1}`,v:b.open===null?0:r2(b.open)});
-      set('J'+r,{f:`M${r}+L${r}-K${r}`,v:b.bal===null?0:r2(b.bal)});
-    } else if(r>3){
-      set('M'+r,{f:`J${r-1}`,v:bal.last===null?0:r2(bal.last)});
-      set('J'+r,{f:`M${r}+L${r}-K${r}`,v:bal.last===null?0:r2(bal.last)});
+    if(i===0) set('A3',{n:serialOf(dt)});
+    else set('A'+r,{f:`A${r-1}+1`,v:serialOf(dt)});
+    const b=bal.rows[i];
+    const inMonth=dk.slice(0,7)===key;
+    const rec0=(inMonth?dayRecord(key,dk):null)||{};
+    if(inMonth){
+    const rec=dayRecord(key,dk)||{};
+    const pm=shiftRow(dk,'pm'), am=shiftRow(dk,'am');
+    if(pm){ set('C'+r,{n:encSheet(pm.start)}); set('B'+r,{n:encSheet(pm.end)}); }
+    if(am){ set('E'+r,{n:encSheet(am.start)}); set('D'+r,{n:encSheet(am.end)}); }
+    { const fTxt=fCellText(rec); if(fTxt) set('F'+r,{s:fTxt}); }
+    if(rec.area) set('G'+r,{s:(rec.src&&typeof rec.src.area==='string'&&rec.src.area)?rec.src.area:rec.area});
+    const dm=logDayMinutes(dk);
+    if(pm||am||typeof rec.hours==='number'||dm>0){ set('H'+r,{n:encHours(dm)}); hoursRow[r]=dm/60; }
+    const dOut=dayOut(dk);
+    const outVal=dOut.total>0?r2(dOut.total):(typeof rec.out==='number'?rec.out:null);
+    if(outVal!==null) set('J'+r,{n:outVal});
+    if(typeof rec.in==='number') set('K'+r,{n:rec.in});
+    if(inMonth&&Array.isArray(rec0.zeros)) for(const col of rec0.zeros){ if(!cells[col+r]) set(col+r,{n:0}); }
     }
+    const openV=(b&&b.open!==null&&b.open!==undefined)?r2(b.open):(bal.last===null?0:r2(bal.last));
+    const balV=(b&&b.bal!==null&&b.bal!==undefined)?r2(b.bal):(bal.last===null?0:r2(bal.last));
+    if(i===0){ if(typeof m.opening==='number') set('L3',{n:m.opening}); }
+    else set('L'+r,{f:`I${r-1}`,v:openV});
+    /* معادلته هو: من أول الشهر لسطر ٢٨ فيها علامة زيادة، وبعدها علامة واحدة */
+    set('I'+r,{f:`L${r}+K${r}${i>=26?'-J':'+-J'}${r}`,v:balV});
   }
   const t=monthTotals(key), totMins=Math.round(t.hours*60);
-  /* إجمالي السولار بنجمعه من خانات الملف نفسه (عمود المنصرف) عشان سطر ٣٤ والإجمالي
-     وسولار/ساعة يبقوا متطابقين مع اللي العمود بيه، مهما كان اللي متخزن في الشهر */
   let dieselCol=0;
-  for(let rr=3;rr<=33;rr++){ const c=cells['K'+rr]; if(c&&typeof c.n==='number') dieselCol+=c.n; }
+  for(let rr=3;rr<=33;rr++){ const n=val('J'+rr); if(n!==null) dieselCol+=n; }
   dieselCol=r2(dieselCol);
   const dieselTotal=dieselCol>0?dieselCol:r2(t.out);
-  /* الخصم اللي في معادلته في سطر ٣٤ بينزل من إجمالي السولار، وبيتستخدم في السولار لكل ساعة */
-  const deduct=sumDeduct(m.sumF);
-  const dieselNet=r2(dieselTotal-deduct);
-  set('K34',{f:'SUM(K3:K33)',v:dieselNet});
-  set('L34',{f:'SUM(L3:L33)',v:r2(t.in)});
-  set('M34',{f:'J33',v:bal.last===null?0:r2(bal.last)});
+  const inTotal=r2(t.in);
+  const hoursTotal=r2(totMins/60);
+  /* سطر الإجمالي: مجموع بسيط زي معادلة الشركة، من غير أي خصم يدوي */
+  set('J34',{f:'SUM(J3:J33)',v:dieselTotal});
+  set('K34',{f:'SUM(K3:K33)',v:inTotal});
+  set('L34',{f:'I33',v:bal.last===null?0:r2(bal.last)});
+  /* سطر الإجمالي التاني والحقوق: نفس معادلات الشركة اللي في شيت ديسمبر */
+  set('H36',{f:'SUM(H2:H33)',v:hoursTotal});
+  set('J36',{f:'SUM(J3:J33)',v:dieselTotal});
+  const h26=typeof hoursRow[26]==='number'?hoursRow[26]:0;
+  set('J37',{f:'H36-H26',v:r2(hoursTotal-h26)});
+  set('J38',{f:'H36',v:hoursTotal});
+  set('D39',{f:'J36/H36',v:hoursTotal>0?r2(dieselTotal/hoursTotal):0});
   const s=m.summary||{};
-  /* إجمالي الشهر بنفس العمودين: ساعات كاملة + دقايق */
-  set('H36',{n:Math.floor(totMins/60)});
-  set('I36',{n:totMins%60});
-  set('K36',{f:'SUM(K3:K33)',v:dieselTotal});
-  if(typeof s.contractor==='number') set('K37',{n:s.contractor});
-  if(typeof s.company==='number') set('K38',{n:s.company});
-  /* السولار لكل ساعة بيتحسب بالساعات العشرية الحقيقية مش بصيغة الساعات والدقايق،
-     وعلى أساس رقمه هو في سطر ٣٤ بعد الخصم (معادلته J34/H36) */
-  if(t.hours>0) set('D39',{n:r2(dieselNet/t.hours)});
-  const oil=typeof s.oilChange==='number'?s.oilChange:null, diesel=typeof s.diesel==='number'?s.diesel:null;
-  if(oil!==null) set('K39',{n:oil});
-  if(diesel!==null) set('K40',{n:diesel});
-  if(typeof s.companyDue==='number') set('K41',{n:s.companyDue});
-  const contractorDue=(oil||0)+(diesel||0);
-  set('K42',{f:'(K39+K40)',v:r2(contractorDue)});
-  set('K43',{f:'K41-K42',v:r2((s.companyDue||0)-contractorDue)});
-  /* لو الشيت الأصلي كان فيه معادلة في خانات الملخص، بنرجّعها بإزاحة العمود
-     (العمود اللي بعد ساعات اللودر بقى عمودين) عشان أرقامه تفضل بحسابه هو. */
-  const COL_SHIFT={I:'J',J:'K',K:'L',L:'M',M:'N'};
-  const shiftRef=c=>c.replace(/^([A-Z]{1,2})/,x=>COL_SHIFT[x]||x);
-  const shiftFormula=f=>f.replace(/(\$?)([A-Z]{1,2})(\$?)(\d+)/g,(all,d1,col,d2,row)=>d1+(COL_SHIFT[col]||col)+d2+row);
-  const usesHours=f=>/(^|[^A-Z])H\$?\d/.test(f);
-  /* أرقام الملخص بتتحسب من أرقام الملف نفسه، مش من اللي اتخزن وقت آخر استيراد:
-     لو عدّل يوم بعد آخر مزامنة، القيمة المخزنة تبقى قديمة والملف يطلع بأرقام مش متطابقة. */
-  const getCell=ref=>{ const c=cells[ref]; if(!c) return 0; if('n' in c) return c.n; if('v' in c) return c.v; return 0; };
-  const getHours=row=> row===36?t.hours:(typeof dayHours[row]==='number'?dayHours[row]:0);
-  const sumF=(m.sumF&&typeof m.sumF==='object')?m.sumF:null;
-  if(sumF){
-    for(const ref of Object.keys(sumF)){
-      const f=String(sumF[ref]||'').trim();
-      if(!f) continue;
-      const to=shiftRef(ref);
-      const evalV=evalSummaryFormula(shiftFormula(f),getCell,getHours);
-      if(usesHours(f)){
-        /* معادلة بتشاور على عمود الساعات: بعد ما الساعات اتقسمت لساعات ودقايق
-           ما ينفعش تتكتب زي ما هي، فبنكتب ناتجها رقم من أرقام الملف الحالية */
-        if(evalV!==null) set(to,{n:evalV});
-        continue;
-      }
-      const prev=cells[to];
-      const hisV=(m.sumV&&typeof m.sumV==='object'&&typeof m.sumV[ref]==='number')?m.sumV[ref]:null;
-      const cache=evalV!==null?evalV:(hisV!==null?hisV:(prev&&typeof prev.v==='number'?prev.v:0));
-      set(to,{f:shiftFormula(f),v:cache});
-    }
-  }
+  const oil=typeof s.oilChange==='number'?s.oilChange:null;
+  if(oil!==null) set('J39',{n:oil});
+  const l28=val('L28'), l3=val('L3');
+  const dieselDiff=(l28!==null&&l3!==null)?r2(l28-l3):(typeof s.diesel==='number'?s.diesel:null);
+  if(dieselDiff!==null) set('J40',{f:'(L28-L3)',v:dieselDiff});
+  if(typeof s.companyDue==='number') set('J41',{n:s.companyDue});
+  const contractorDue=r2((oil||0)+(dieselDiff||0));
+  set('J42',{f:'(J39+J40)',v:contractorDue});
+  set('J43',{f:'J41-J42',v:r2((s.companyDue||0)-contractorDue)});
   return cells;
 }
-/* أرقام ملخص الشهر في الشاشة بتتحسب بنفس دالة التصدير، عشان الشاشة تطابق
-   الملف اللي هيتصدّر في نفس اللحظة، من غير أي خطوة مزامنة أو أرقام متخزنة. */
 function summaryNumbers(key){
   const cells=monthCellMap(key);
   const val=k=>{ const c=cells[k]; if(!c) return null; if('n' in c) return c.n; if('v' in c) return c.v; return null; };
-  const mins=Math.round(((val('H36')||0)*60)+(val('I36')||0));
-  return {mins,hours:mins/60,spent:val('K36'),dieselNet:val('K34'),
-    contractorHours:val('K37'),companyHours:val('K38'),perHour:val('D39'),
-    oil:val('K39'),diesel:val('K40'),companyDue:val('K41'),contractorDue:val('K42'),net:val('K43')};
+  const hours=val('H36')||0;
+  return {mins:Math.round(hours*60),hours,spent:val('J36'),dieselNet:val('J34'),
+    contractorHours:val('J37'),companyHours:val('J38'),perHour:val('D39'),
+    oil:val('J39'),diesel:val('J40'),companyDue:val('J41'),contractorDue:val('J42'),net:val('J43')};
 }
 function buildSheetXml(layoutSheet,cells){
   const rows=[];
   for(const [rn,ht,list] of layoutSheet.rows){
     let body='';
     for(const [coord,s,text] of list){
-      const v=isDataSlot(coord)?cells[coord]:undefined;
-      const label=isDataSlot(coord)?undefined:text;
+      const raw=cells[coord];
+      const keep=isDataSlot(coord)||(raw&&typeof raw==='object'&&'f' in raw);
+      const v=keep?raw:undefined;
+      /* لو التطبيق مش عنده حاجة في الخانة دي، نصه هو اللي بيفضل زي ما هو */
+      const label=v?undefined:text;
       if(v&&typeof v==='object'&&'f' in v){ body+=`<c r="${coord}" s="${s}"><f>${xmlEsc(v.f)}</f><v>${v.v}</v></c>`; }
       else if(v&&typeof v==='object'&&'n' in v){ body+=`<c r="${coord}" s="${s}"><v>${v.n}</v></c>`; }
       else if(v&&typeof v==='object'&&'s' in v){ body+=`<c r="${coord}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v.s)}</t></is></c>`; }
@@ -2729,6 +2777,140 @@ function buildWorkbook(year){
   return zipStore(files);
 }
 /* تصدير واحد بيستخدمه زرار التصدير و«ابدأ ملف جديد». بيرجع {name,folder,fromSheet} أو {name:null} */
+/* ---------- التصدير من ملفه نفسه: بنكتب خانات البيانات بس، والمعادلات والتنسيق زي ما هي ---------- */
+function srcXmlText(files,name){
+  const f=(files||[]).find(x=>x.name===name);
+  if(!f) return '';
+  const data=f.data||f.content;
+  if(!data) return '';
+  try{ return new TextDecoder('utf-8').decode(data); }catch(_){ return ''; }
+}
+function srcParts(wb){
+  const map=(wb&&wb.files)||{}, out=[];
+  for(const k of Object.keys(map)){
+    if(!k||k.charCodeAt(0)===1) continue;
+    const e=map[k], data=e&&(e.content||e.data);
+    if(data) out.push({name:k,data});
+  }
+  return out;
+}
+function srcSheetPaths(files){
+  const wbx=srcXmlText(files,'xl/workbook.xml'), rels=srcXmlText(files,'xl/_rels/workbook.xml.rels');
+  const relMap={};
+  rels.replace(/<Relationship\b([^>]*)\/?>/g,(m,attrs)=>{
+    const id=/Id="([^"]*)"/.exec(attrs), t=/Target="([^"]*)"/.exec(attrs);
+    if(id&&t) relMap[id[1]]=t[1];
+    return m;
+  });
+  const out=[];
+  wbx.replace(/<sheet\b([^>]*)\/?>/g,(m,attrs)=>{
+    const nm=/name="([^"]*)"/.exec(attrs), rid=/r:id="([^"]*)"/.exec(attrs);
+    if(!nm||!rid) return m;
+    let target=relMap[rid[1]]||'';
+    if(target.startsWith('/')) target=target.slice(1);
+    else if(!target.startsWith('xl/')) target='xl/'+target;
+    out.push({name:nm[1],path:target});
+    return m;
+  });
+  return out;
+}
+function srcColIndex(letters){ let n=0; for(const ch of letters) n=n*26+(ch.charCodeAt(0)-64); return n; }
+function srcCellXml(ref,val){
+  const esc=String(val).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return {num:v=>`<c r="${ref}"${v}><v>${numText2(val)}</v></c>`,
+          str:v=>`<c r="${ref}"${v} t="inlineStr"><is><t xml:space="preserve">${esc}</t></is></c>`};
+}
+function numText2(n){ const v=Math.round(n*100)/100; return Number.isInteger(v)?String(v):String(v); }
+/* بنكتب خانات البيانات في ورقته. أي خانة فيها معادلة في ملفه بتفضل زي ما هي */
+function patchSheetXml(xml,cells){
+  let out=xml;
+  for(const ref of Object.keys(cells)){
+    const m=/^([A-Z]+)(\d+)$/.exec(ref); if(!m) continue;
+    const val=cells[ref], row=+m[2], col=srcColIndex(m[1]);
+    const esc=ref.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const re=new RegExp('<c r="'+esc+'"([^>]*?)(?:/>|>([\\s\\S]*?)</c>)');
+    const hit=re.exec(out);
+    const isStr=typeof val==='string';
+    if(hit){
+      if(hit[2]&&/<f[\s>]/.test(hit[2])) continue;
+      const attrs=hit[1].replace(/\s+t="[^"]*"/g,'');
+      const body=isStr
+        ? `<c r="${ref}"${attrs} t="inlineStr"><is><t xml:space="preserve">${String(val).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</t></is></c>`
+        : `<c r="${ref}"${attrs}><v>${numText2(val)}</v></c>`;
+      out=out.slice(0,hit.index)+body+out.slice(hit.index+hit[0].length);
+      continue;
+    }
+    /* الخانة مش موجودة في الورقة: بنحطها في مكانها بالترتيب جوه الصف */
+    const rowRe=new RegExp('<row r="'+row+'"([^>]*?)(/>|>([\\s\\S]*?)</row>)');
+    const rh=rowRe.exec(out);
+    if(!rh) continue;
+    const attrs=rh[1];
+    const body=isStr
+      ? `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${String(val).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</t></is></c>`
+      : `<c r="${ref}"><v>${numText2(val)}</v></c>`;
+    if(rh[2]==='/'){ out=out.slice(0,rh.index)+`<row r="${row}"${attrs}>${body}</row>`+out.slice(rh.index+rh[0].length); continue; }
+    const inner=rh[3]||'';
+    let insertAt=-1;
+    const cre=/<c r="([A-Z]+)\d+"/g; let cm;
+    while((cm=cre.exec(inner))){
+      if(srcColIndex(cm[1])>col){ insertAt=cm.index; break; }
+    }
+    const newInner=insertAt>=0?inner.slice(0,insertAt)+body+inner.slice(insertAt):inner+body;
+    out=out.slice(0,rh.index)+`<row r="${row}"${attrs}>${newInner}</row>`+out.slice(rh.index+rh[0].length);
+  }
+  return out;
+}
+/* كل خانات البيانات اللي التطبيق بيملكها في الشهر ده، بإحداثيات ورقته */
+function sourceMonthCells(key,months,rows){
+  const m=(months||{})[key]; if(!m||!m.days) return {};
+  const cells={};
+  const shiftsFor=dk=>rows.filter(r=>r&&r.date===dk);
+  for(const dk of Object.keys(m.days)){
+    const day=+dk.slice(8,10); if(!(day>=1&&day<=31)) continue;
+    const r=2+day, rec=m.days[dk]||{};
+    const sh=shiftsFor(dk);
+    const pm=sh.find(x=>x.shift==='pm'), am=sh.find(x=>x.shift==='am');
+    if(pm){ cells['C'+r]=encSheet(pm.start); cells['B'+r]=encSheet(pm.end); }
+    if(am){ cells['E'+r]=encSheet(am.start); cells['D'+r]=encSheet(am.end); }
+    const fTxt=fCellText(rec); if(fTxt) cells['F'+r]=fTxt;
+    if(rec.area) cells['G'+r]=rec.area;
+    let mins=null;
+    if(typeof rec.hours==='number') mins=Math.round(rec.hours*60);
+    else if(sh.length) mins=Math.round(sh.reduce((t,x)=>t+((x.end-x.start+1440)%1440),0));
+    if(mins!==null&&mins>0) cells['H'+r]=encHours(mins);
+    const outTotal=Math.round(dayOut(dk).total*100)/100;
+    const outVal=outTotal>0?outTotal:(typeof rec.out==='number'?rec.out:null);
+    if(outVal!==null&&outVal!==undefined) cells['J'+r]=outVal;
+    if(typeof rec.in==='number') cells['K'+r]=rec.in;
+    if(day===1&&typeof m.opening==='number') cells['L3']=m.opening;
+  }
+  return cells;
+}
+/* الملف اللي بيتبعت للشركة: نسخة من ملفه، خانات البيانات بس هي اللي بتتغير */
+function exportFromSource(b64,months,rows){
+  let wb=null;
+  try{ wb=XLSX.read(b64,{type:'base64',bookFiles:true}); }catch(_){ return null; }
+  const files=srcParts(wb);
+  if(!files.length) return null;
+  const paths=srcSheetPaths(files);
+  if(!paths.length) return null;
+  const byName=new Map(paths.map(p=>[p.name,p.path]));
+  const patched=new Map();
+  for(const key of Object.keys(months||{})){
+    const m=months[key]; if(!m||typeof m.sheet!=='number') continue;
+    const sheet=paths[m.sheet]; if(!sheet) continue;
+    const cells=sourceMonthCells(key,months,rows||[]);
+    if(!Object.keys(cells).length) continue;
+    const xml=patched.has(sheet.path)?patched.get(sheet.path):srcXmlText(files,sheet.path);
+    if(!xml) continue;
+    patched.set(sheet.path,patchSheetXml(xml,cells));
+  }
+  if(!patched.size) return null;
+  const outFiles=files.map(f=>patched.has(f.name)?{name:f.name,data:TE.encode(patched.get(f.name))}:f);
+  const bytes=zipStore(outFiles);
+  return b64bytes(bytes);
+}
+
 function runExport(chosenName,year){
   const name=cleanExportName(chosenName);
   const y=Number.isInteger(year)?year:exportYearOfKey(R.month||month||dateKey());

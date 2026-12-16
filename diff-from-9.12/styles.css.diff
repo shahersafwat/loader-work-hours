@@ -1,0 +1,20 @@
+--- 9.12/styles.css
++++ build210/styles.css
+@@ -306,3 +306,17 @@
+ html[data-theme="light"] .dm-group-head .kicker.in{color:#1f7a4d}
+ .typed-day{padding-bottom:11px}.typed-note{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:8px 0 2px}.typed-label{font-size:13px;font-weight:700;color:var(--muted)}.typed-hint{font-size:12px;color:var(--muted);opacity:.85}
+ .app-version{margin:10px 2px 0;font-size:12px;color:var(--muted);opacity:.9}
++/* جاز لاستخدام تاني: لون مختلف عن الوارد والصرف في قائمة الحركة */
++.diesel-move.other .dm-kind{background:#fdf1dd;color:#8a5a10}
++.diesel-move.other .dm-litres{color:#8a5a10}
++.dm-group-head .kicker.other{color:#8a5a10}
++@media(prefers-color-scheme:dark){.diesel-move.other .dm-kind{background:#3a2d16;color:#e3b567}.diesel-move.other .dm-litres{color:#e3b567}.dm-group-head .kicker.other{color:#e3b567}}
++html[data-theme="dark"] .diesel-move.other .dm-kind{background:#3a2d16;color:#e3b567}
++html[data-theme="dark"] .diesel-move.other .dm-litres{color:#e3b567}
++html[data-theme="dark"] .dm-group-head .kicker.other{color:#e3b567}
++html[data-theme="light"] .diesel-move.other .dm-kind{background:#fdf1dd;color:#8a5a10}
++html[data-theme="light"] .diesel-move.other .dm-litres{color:#8a5a10}
++/* معاينة خانة «تغير الزيت» في شيت «جاز لاستخدام تاني» */
++.note-preview{margin:6px 0 10px;padding:9px 11px;background:var(--field);border-radius:11px;border:1px solid var(--line)}
++.note-preview .note-preview-text{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
++.note-preview .note-preview-final{font-weight:700;overflow-wrap:anywhere}
