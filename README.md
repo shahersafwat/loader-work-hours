@@ -1,37 +1,51 @@
-# workhours 9.12 line, source of build 210
+# ساعات اللودر
 
-This is the web app that ships inside `loader-work-hours-v9.12.7-build210-d8a76b0c.apk`
-(versionCode 210, versionName 9.12.7, package com.loader.workhours).
+تطبيق أندرويد لتسجيل ساعات عمل اللودر: الورديات، الجاز، زيت المحرك، وحساب الشهر، مع تصدير Excel بنفس شكل شيت الشركة.
 
-The app is a WebView: the Android shell is unchanged from 9.12, and everything that
-changed since lives in `assets/`. To build:
+- الحزمة `com.loader.workhours`، يعمل بدون إنترنت.
+- خمس تبويبات: تسجيل وردية، السجل اليومي، زيت المحرك، الجاز، الشهر.
+- الوردية بتتسجل بتاريخها ونوعها (صباحي/مسائي)، والحفظ تاني لنفس الوردية بيستبدلها بدل ما يكررها.
+- «جاز لاستخدام تاني» بيتخصم من جاز الساعة بس، والرصيد مايتأثرش.
+- تصدير Excel مبني من نفس أرقام التطبيق، ونسخ احتياطي واسترجاع، ومشاركة الملف.
+- واجهة عربية RTL، ومظهر تلقائي/فاتح/غامق.
 
-1. Take the 9.12 APK the shell came from (versionCode 139 in this line).
-2. Replace its `assets/` folder with the one here.
-3. Set versionCode/versionName in `AndroidManifest.xml` (binary XML; `build/patch_manifest.py`
-   does the string and integer swap in place).
-4. Repack the zip, zipalign, and sign with the project keystore (`build/repack.py` is the
-   script used for 210; it expects the keystore path and the SDK build-tools on disk).
+## التحميل
 
-`diff-from-9.12/` holds unified diffs of the four files that changed against the 9.12
-assets, so the changes can be read without the binary.
+آخر نسخة وملف الـ APK: [Releases](https://github.com/shahersafwat/loader-work-hours/releases)
 
-What changed in this line, in order:
+## البناء
 
-- «جاز لاستخدام تاني» in the gas tab: a third button, a sheet with date, litres, an
-  optional reason and a live preview of the day's F cell, its own filter chip, a movement
-  row with تعديل that can edit or delete it. It subtracts from the per-hour diesel figure
-  only; the balance is untouched. Stored per day as a list, written into column F as a line
-  in front of his own note, and recognised again on import so a re-import cannot duplicate it.
-- The per-hour figure is computed in one place (`monthDiesel`) and the caption reads the
-  same numbers, so the two cannot drift apart.
-- The export builds the workbook itself from the app's own template, in the company's twelve
-  columns, carrying the company's formulas: the date chain, the balance chain with his double
-  sign up to row 28, the totals row, the hours total, the per-hour cell, and the entitlement
-  block. The app writes data cells only and never writes a formula of its own into a cell
-  that holds one of his. Times use the app's notation (10.5 for half past ten), an explicit
-  zero in his file is written as a zero, and a genuinely empty cell stays empty.
-- `report-layout.js` was regenerated from his December-era sheet structure so the generated
-  workbook has his columns and headers, not the shifted layout with an extra minutes column.
+التطبيق WebView: الشل الأندرويدي (`classes.dex` و `AndroidManifest.xml` و `res/`) وكوده كله في `assets/`.
 
-Nothing in here contains his spreadsheet or his data.
+    ./build-sign.sh <versionCode> <versionName>
+
+محتاج java و python3 و zip/unzip و Android build-tools. مفتاح التوقيع مش في الريبو، وبناء التحديث لازم بنفس المفتاح عشان يتركّب فوق القديم.
+التفاصيل في [BUILD-AND-SIGN.md](BUILD-AND-SIGN.md)، والموارد في [RESOURCES.md](RESOURCES.md)، وتعديل الـ dex في [DEX-PATCH.md](DEX-PATCH.md).
+مفيش شيت الشركة ولا بيانات المستخدم في الريبو.
+
+---
+
+# Loader Hours
+
+Android WebView app that logs a loader's working hours and exports the month as the company's Excel sheet.
+
+- Package `com.loader.workhours`, works offline.
+- Five tabs: shift entry, daily log, engine oil, diesel, month.
+- Shifts are keyed by date + shift (am/pm); saving the same shift again replaces it.
+- "Diesel used again" subtracts from the per-hour diesel figure only; the balance is untouched.
+- Excel export built from the app's own numbers, backup/restore, and file sharing.
+- Arabic RTL UI, auto/light/dark theme.
+
+## Download
+
+Latest release and APK: [Releases](https://github.com/shahersafwat/loader-work-hours/releases)
+
+## Build
+
+The Android shell is binary (`classes.dex`, `AndroidManifest.xml`, `res/`) and the whole app lives in `assets/`.
+
+    ./build-sign.sh <versionCode> <versionName>
+
+Requires java, python3, zip/unzip and Android build-tools. The signing key is not in this repository, and an update must be signed with the same key so it installs over the old app.
+See [BUILD-AND-SIGN.md](BUILD-AND-SIGN.md), [RESOURCES.md](RESOURCES.md) and [DEX-PATCH.md](DEX-PATCH.md).
+No company spreadsheet or personal data is in this repository.
