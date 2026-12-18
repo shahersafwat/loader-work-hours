@@ -49,3 +49,9 @@ The Android shell is binary (`classes.dex`, `AndroidManifest.xml`, `res/`) and t
 Requires java, python3, zip/unzip and Android build-tools. The signing key is not in this repository, and an update must be signed with the same key so it installs over the old app.
 See [BUILD-AND-SIGN.md](BUILD-AND-SIGN.md), [RESOURCES.md](RESOURCES.md) and [DEX-PATCH.md](DEX-PATCH.md).
 No company spreadsheet or personal data is in this repository.
+
+---
+
+## الترخيص / License
+
+MIT — شوف [LICENSE](LICENSE) / see [LICENSE](LICENSE).
