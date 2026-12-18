@@ -94,7 +94,7 @@ function applyTheme(){
 const bridge = window.WorkHours;
 /* الإصدار زي ما التطبيق نفسه بيقراه من الموبايل */
 /* رقم البناء الظاهر جنب الإصدار: ملف الـmanifest بيسمح بـ٣ حروف بس للاسم، فالبناء بيبان من هنا */
-const APP_BUILD=139;
+const APP_BUILD=215;
 function appVersionLabel(){
   try { if(bridge && typeof bridge.appVersion==='function'){ const v=String(bridge.appVersion()||'').trim(); if(v) return v+' · بناء '+APP_BUILD; } } catch(_) {}
   return '';
@@ -1697,7 +1697,7 @@ function exportSourceUpdates(year){
        عشان معادلاته في الشيت (SUM و J36/H36) تفضل شغالة لو التصدير ما غيّرش ساعات. */
     if(hoursChanged&&totMins>0){
       put('H36','n',encHours(totMins));
-      put('D39','n',Math.round((tot.out/(totMins/60))*100)/100);
+      put('D39','n',Math.round(((tot.out-monthOther(key))/(totMins/60))*100)/100);
     }
     if(Object.keys(cells).length) out[name]=cells;
   }
@@ -2692,7 +2692,9 @@ function monthCellMap(key){
   const inTotal=r2(t.in);
   const hoursTotal=r2(totMins/60);
   /* سطر الإجمالي: مجموع بسيط زي معادلة الشركة، من غير أي خصم يدوي */
-  set('J34',{f:'SUM(J3:J33)',v:dieselTotal});
+  /* J34 = المنصرف بعد خصم جاز لاستخدام تاني، زي معادلة شيت الشركة (=SUM(J3:J33)-200) */
+  const otherTot=r2(monthOther(key));
+  set('J34',otherTot>0?{f:`SUM(J3:J33)-${otherTot}`,v:r2(dieselTotal-otherTot)}:{f:'SUM(J3:J33)',v:dieselTotal});
   set('K34',{f:'SUM(K3:K33)',v:inTotal});
   set('L34',{f:'I33',v:bal.last===null?0:r2(bal.last)});
   /* سطر الإجمالي التاني والحقوق: نفس معادلات الشركة اللي في شيت ديسمبر */
@@ -2701,12 +2703,15 @@ function monthCellMap(key){
   const h26=typeof hoursRow[26]==='number'?hoursRow[26]:0;
   set('J37',{f:'H36-H26',v:r2(hoursTotal-h26)});
   set('J38',{f:'H36',v:hoursTotal});
-  set('D39',{f:'J36/H36',v:hoursTotal>0?r2(dieselTotal/hoursTotal):0});
+  /* سولار/ساعة = J34/H36 (المنصرف بعد خصم جاز لاستخدام تاني ÷ الساعات)، نفس معادلة صفحة الجاز */
+  const dieselNet=otherTot>0?r2(dieselTotal-otherTot):dieselTotal;
+  set('D39',{f:'J34/H36',v:hoursTotal>0?r2(dieselNet/hoursTotal):0});
   const s=m.summary||{};
   const oil=typeof s.oilChange==='number'?s.oilChange:null;
   if(oil!==null) set('J39',{n:oil});
   const l28=val('L28'), l3=val('L3');
-  const dieselDiff=(l28!==null&&l3!==null)?r2(l28-l3):(typeof s.diesel==='number'?s.diesel:null);
+  /* زي شيت الشركة: L3 فاضي = صفر، فالسولار = L28 − L3 من غير ما نرجع لرقم مستورد قديم */
+  const dieselDiff=(l28!==null)?r2(l28-(l3!==null?l3:0)):(typeof s.diesel==='number'?s.diesel:null);
   if(dieselDiff!==null) set('J40',{f:'(L28-L3)',v:dieselDiff});
   if(typeof s.companyDue==='number') set('J41',{n:s.companyDue});
   const contractorDue=r2((oil||0)+(dieselDiff||0));
