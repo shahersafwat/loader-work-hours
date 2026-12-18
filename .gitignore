@@ -1,0 +1,9 @@
+# Build output. classes.dex, resources.arsc and res/ are kept on purpose: they are source here.
+*.apk
+*.idsig
+*.log
+/out/
+/tmp-build/
+.DS_Store
+.idea/
+*.iml
