@@ -1,7 +1,7 @@
 # ساعات اللودر — source, build and signing
 
-Package `com.loader.workhours`. Current tree = versionName 9.15, versionCode 212
-(the signed build shipped as `/downloads/loader-work-hours-v9.15-build212-532e1043.apk`).
+Package `com.loader.workhours`. Current tree = versionName 9.19, versionCode 216
+(the signed build shipped as `/downloads/loader-work-hours-v9.19-build216-83276915.apk`).
 
 versionName can now change length: `patch_manifest2.py` rebuilds the manifest string pool
 instead of overwriting the old entry in place, so 9.9 -> 9.10 works (it patches the file's
@@ -61,12 +61,15 @@ payload byte for byte (only the manifest differs, because of the version bump).
 
 - keystore: not stored in this repository; alias `androiddebugkey` (the standard
   Android debug key).
-- certificate SHA-256:
-  `157568dc88c10c708f6066fd7ab3c4fe3607931a4f09f9d2938bebba792f5541`
-  (DN `CN=Android Debug, O=Android, C=US` — the standard Android debug cert).
-- Every build he has installed is signed with this key, so: keep the key, and
-  always raise versionCode. A different key means he must uninstall first, which
-  wipes the local records (he has backup/restore in the app, but avoid it).
+- certificate SHA-256 (builds 9.19 / 216 onwards):
+  `ed2a8542bc4d21bb96642ed4fc81d4981db9eb94383263e45bfad71409565710`
+  (DN `CN=Android Debug, O=Android, C=US`).
+- Earlier builds (up to 9.18 / 215) were signed with
+  `157568dc88c10c708f6066fd7ab3c4fe3607931a4f09f9d2938bebba792f5541`. That key was
+  lost with the build session, so 9.19 is the first build of the new key: it does not
+  install over 9.18. He had to export December, uninstall, install 9.19 and import the
+  file back (the import path reads the old export, verified).
+- Every build from 9.19 on must keep this key, and always raise versionCode.
 - The keystore is private. Keep it out of this repository, public links and anything he
   might share; it is the only thing that lets him update in place.
 
@@ -244,6 +247,30 @@ its own hours.
 - Duration arithmetic, month/overall totals and the export are untouched.
   Verified: identical export bytes and identical totals versus build 88 for the
   same dataset.
+
+## What v9.19 / build 216 changed
+
+He sent «ساعات اللودر 2027.xlsx» and said «عاوزك تخلي ده ديفولت تطبيق ساعات اللودر» — the app's
+default Excel export must be that file.
+
+- `assets/report-layout.js` regenerated from his file: same 12 sheet names, same 11 merges,
+  same column widths / row heights / fills / borders / labels, rows 1–43 only (the trailing
+  empty styled rows are gone).
+- Column A is now plain text `01-Jan` … `31-Jan`, never a real date, so every month is 31 rows
+  and February cannot spill into March. `sheetDayText()` is the only place that formats it.
+- Number formats across rows 3–33 are General (two appended cellXfs: `DATA` and `DATE`); his
+  file still carried stray `0.00` / date formats on some of those cells, which is the display
+  bug he reported the same morning.
+- `buildWorkbook(year)` writes all 12 sheets for that year, month *n* → sheet *n*, instead of
+  mapping through `month.sheet`. The workbook also carries `docProps/core.xml` with
+  `<dc:title>ساعات اللودر YYYY</dc:title>`, which is how the import knows the year of a
+  text-date file.
+- `I` formulas are `=L{r}+K{r}-J{r}` (his file's `+-J` quirk dropped, like the 2027 file).
+- `H36` is written as a **value**, not `=SUM(H2:H33)`: hours are stored 4.04-style, so SUM gives
+  a wrong total. Same choice as v8.1.
+- Import understands both shapes: real dates (his company file, the old app export) and the new
+  text dates (year from the sheet name / title cell / docProps title). Verified: an export from
+  9.18 imports into 9.19 with opening balance, shifts, hours, diesel and notes intact.
 
 ## What v9.15 / build 212 changed
 

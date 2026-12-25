@@ -94,7 +94,7 @@ function applyTheme(){
 const bridge = window.WorkHours;
 /* الإصدار زي ما التطبيق نفسه بيقراه من الموبايل */
 /* رقم البناء الظاهر جنب الإصدار: ملف الـmanifest بيسمح بـ٣ حروف بس للاسم، فالبناء بيبان من هنا */
-const APP_BUILD=215;
+const APP_BUILD=216;
 function appVersionLabel(){
   try { if(bridge && typeof bridge.appVersion==='function'){ const v=String(bridge.appVersion()||'').trim(); if(v) return v+' · بناء '+APP_BUILD; } } catch(_) {}
   return '';
@@ -1603,7 +1603,8 @@ function exportFailed(){toast('مقدرتش أحفظ الملف في التنز�
 function exportFileName(base,ext){ return `${base} ${dateKey()}.${ext}`; }
 /* الاسم الافتراضي لملف الشيت: «ساعات اللودر» والسنة من تاريخ الموبايل */
 let exportYearHint=null;
-function exportNameDefault(){ return `ساعات اللودر ${Number.isInteger(exportYearHint)?exportYearHint:new Date().getFullYear()}`; }
+function exportNameDefault(){ return exportNameDefaultFor(Number.isInteger(exportYearHint)?exportYearHint:new Date().getFullYear()); }
+function exportNameDefaultFor(y){ return `ساعات اللودر ${y}`; }
 /* اسم الملف زي ما المستخدم كتبه: بنشيل الحروف اللي مش مسموحة، ونضيف .xlsx لو ناقصة */
 function cleanExportName(raw){
   let v=String(raw==null?'':raw).replace(/[^\p{L}\p{N} ._()\-]/gu,' ').replace(/\s+/g,' ').trim();
@@ -1926,6 +1927,9 @@ function encHours(mins){
   if(mm===30) return h+0.5;
   return Math.round((h+mm/100)*100)/100;
 }
+/* تاريخ اليوم في عمود A نص موحّد زي ملف ٢٠٢٧: 01-Jan … 31-Jan، من غير أي تواريخ حقيقية */
+const SHEET_MONTH_ABBR=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function sheetDayText(mo,day){ return `${day<10?'0':''}${day}-${SHEET_MONTH_ABBR[mo-1]||''}`; }
 /* العكس: من صيغة الشيت (4.04 / 4.5 / 6) للدقايق */
 function hoursToMins(v){
   const n=Number(v);
@@ -1970,17 +1974,19 @@ function importWorkbook(b64){
   if(!wb || !Array.isArray(wb.SheetNames) || !wb.SheetNames.length) return {ok:false,reason:'read'};
   const months={}, order=[], newRows=new Map(), yearConflicts=[];
   let dayCount=0, monthsWithData=0;
+  const titleYear=explicitYearOf((wb.Props&&wb.Props.Title)||'',null);
   wb.SheetNames.slice(0,12).forEach((name,idx)=>{
     const ws=wb.Sheets[name]; if(!ws) return;
-    const a3=cellDate(ws['A3']&&ws['A3'].v); if(!a3) return;
+    const start=sheetStartOf(ws,name,titleYear); if(!start) return;
     /* سنة صريحة في التاب: في اسم الشيت أو في خانة عنوان جنب اسم الشهر */
-    const explicitYear=explicitYearOf(name,ws);
-    if(explicitYear&&explicitYear!==a3.getFullYear()) yearConflicts.push({name:txtOrEmpty(name),explicit:explicitYear,dates:a3.getFullYear()});
-    const key=`${a3.getFullYear()}-${pad(a3.getMonth()+1)}`;
+    const explicitYear=start.explicitYear;
+    if(explicitYear&&explicitYear!==start.y) yearConflicts.push({name:txtOrEmpty(name),explicit:explicitYear,dates:start.y});
+    const key=`${start.y}-${pad(start.mo)}`;
     if(!months[key]){ months[key]={sheet:idx,name:txtOrEmpty(name).slice(0,60),opening:null,days:{},summary:{}}; if(explicitYear) months[key].labelYear=explicitYear; order.push(key); }
     const m=months[key];
     for(let d=0;d<31;d++){
-      const dt=new Date(a3.getFullYear(),a3.getMonth(),a3.getDate()+d), r=3+d;
+      const dt=new Date(start.y,start.mo-1,1+d), r=3+d;
+      if(dt.getMonth()!==start.mo-1) continue;
       const get=c=>ws[c+r]?ws[c+r].v:undefined;
       const pm=pairPM(get('C'),get('B')), am=pairAM(get('E'),get('D'));
       const oilRaw=txtRaw(get('F')), area=txtOrEmpty(get('G'));
@@ -2068,6 +2074,28 @@ function explicitYearOf(sheetName,ws){
     if(typeof v==='string'){ const s=v.trim(); if(/^(?:19|20)\d{2}$/.test(latin(s))||/^[٠-٩]{4}$/.test(s)){ const n=+latin(s); if(validLabelYear(n)) return n; } }
   }
   return null;
+}
+/* بداية الشيت: تاريخ حقيقي (ملف الشركة القديم) أو نص 01-Jan (تصدير التطبيق الجديد) */
+function sheetDayMonthOf(v){
+  if(v instanceof Date) return {day:v.getDate(),mo:v.getMonth()+1,y:v.getFullYear()};
+  if(typeof v==='number'&&isFinite(v)){ const d=cellDate(v); return d?{day:d.getUTCDate(),mo:d.getUTCMonth()+1,y:d.getUTCFullYear()}:null; }
+  const s=latin(String(v==null?'':v)).trim(); if(!s) return null;
+  const en=/^(\d{1,2})\s*[-\/.]\s*([A-Za-z]{3})/.exec(s);
+  if(en){ const i=SHEET_MONTH_ABBR.findIndex(a=>a.toLowerCase()===en[2].toLowerCase()); if(i>=0) return {day:+en[1],mo:i+1}; }
+  const nm=/^(\d{1,2})\s*[-\/.]\s*(\d{1,2})(?:\s*[-\/.]\s*(\d{2,4}))?$/.exec(s);
+  if(nm){ const yy=nm[3]?((+nm[3])<100?2000+(+nm[3]):+nm[3]):null; if(+nm[2]>=1&&+nm[2]<=12) return {day:+nm[1],mo:+nm[2],y:yy}; }
+  const flat=s.replace(/[-\/.]/g,' ');
+  const names=[['يناير'],['فبراير'],['مارس'],['ابريل','أبريل'],['مايو'],['يونيو'],['يوليو'],['اغسطس','أغسطس'],['سبتمبر'],['اكتوبر','أكتوبر'],['نوفمبر'],['ديسمبر']];
+  for(let i=0;i<12;i++) for(const w of names[i]) if(flat.indexOf(w)>=0){ const d=/(\d{1,2})/.exec(flat); if(d) return {day:+d[1],mo:i+1}; }
+  return null;
+}
+function sheetStartOf(ws,name,titleYear){
+  const p=sheetDayMonthOf(ws&&ws['A3']?ws['A3'].v:undefined);
+  if(!p) return null;
+  const explicit=explicitYearOf(name,ws);
+  let y=p.y;
+  if(!y||!validLabelYear(y)) y=explicit||titleYear||sourceFileYear()||new Date().getFullYear();
+  return {y,mo:p.mo,explicitYear:explicit||null};
 }
 let IMP_BUFFER=null;
 function importBegin(){ IMP_BUFFER=''; }
@@ -2199,11 +2227,11 @@ function applyHoursFromWorkbook(wb){
   const seen=new Set();
   wb.SheetNames.slice(0,12).forEach(name=>{
     const ws=wb.Sheets[name]; if(!ws) return;
-    const a3=cellDate(ws['A3']&&ws['A3'].v); if(!a3) return;
+    const start=sheetStartOf(ws,name,null); if(!start) return;
     /* لو الملف ده تصدير التطبيق نفسه: H ساعات وI دقايق. شيت الشركة: H رقم عشري لوحده. */
     const twoCols=txtOrEmpty(ws['H2']&&ws['H2'].v)==='ساعات'&&txtOrEmpty(ws['I2']&&ws['I2'].v)==='دقايق';
-    const mm=pad(a3.getMonth()+1);
-    let key=`${a3.getFullYear()}-${mm}`;
+    const mm=pad(start.mo);
+    let key=`${start.y}-${mm}`;
     if(!rep.months[key]){
       const list=byMonth[mm]||[]; if(!list.length) return;
       key=list.find(k=>String(k).slice(0,4)===String(dominant))||list[0];
@@ -2218,7 +2246,7 @@ function applyHoursFromWorkbook(wb){
         const mv=numOrNull(ws['I'+r]?ws['I'+r].v:undefined);
         mins+=mv===null?0:Math.round(mv);
       }
-      const dk=`${key}-${pad(new Date(a3.getFullYear(),a3.getMonth(),d+1).getDate())}`;
+      const dk=`${key}-${pad(new Date(start.y,start.mo-1,1+d).getDate())}`;
       const rec=m.days[dk];
       if(mins===null||!(mins>0)) continue;
       if(!rec){ unmatched++; continue; }
@@ -2657,8 +2685,9 @@ function monthCellMap(key){
   /* الصفوف: ٣ = أول يوم، ٣٣ = آخر يوم، والعمود A سلسلة تواريخ بتزيد يوم */
   for(let i=0;i<31;i++){
     const dt=new Date(y,mo-1,1+i), r=3+i, dk=dateKey(dt);
-    if(i===0) set('A3',{n:serialOf(dt)});
-    else set('A'+r,{f:`A${r-1}+1`,v:serialOf(dt)});
+    /* v9.19: عمود التاريخ بقى نص ثابت 01-Jan … 31-Jan زي ملف ٢٠٢٧ بالظبط،
+       عشان الشهر يطلع ٣١ صف على أي جهاز، وفبراير ما يدخلش في مارس */
+    set('A'+r,{s:sheetDayText(mo,i+1)});
     const b=bal.rows[i];
     const inMonth=dk.slice(0,7)===key;
     const rec0=(inMonth?dayRecord(key,dk):null)||{};
@@ -2681,8 +2710,7 @@ function monthCellMap(key){
     const balV=(b&&b.bal!==null&&b.bal!==undefined)?r2(b.bal):(bal.last===null?0:r2(bal.last));
     if(i===0){ if(typeof m.opening==='number') set('L3',{n:m.opening}); }
     else set('L'+r,{f:`I${r-1}`,v:openV});
-    /* معادلته هو: من أول الشهر لسطر ٢٨ فيها علامة زيادة، وبعدها علامة واحدة */
-    set('I'+r,{f:`L${r}+K${r}${i>=26?'-J':'+-J'}${r}`,v:balV});
+    set('I'+r,{f:`L${r}+K${r}-J${r}`,v:balV});
   }
   const t=monthTotals(key), totMins=Math.round(t.hours*60);
   let dieselCol=0;
@@ -2698,7 +2726,8 @@ function monthCellMap(key){
   set('K34',{f:'SUM(K3:K33)',v:inTotal});
   set('L34',{f:'I33',v:bal.last===null?0:r2(bal.last)});
   /* سطر الإجمالي التاني والحقوق: نفس معادلات الشركة اللي في شيت ديسمبر */
-  set('H36',{f:'SUM(H2:H33)',v:hoursTotal});
+  /* v9.19: H36 رقم جاهز مش معادلة — الساعات مكتوبة ٤.٠٤ (ساعات.دقايق)، وجمعها في Excel بيدّي رقم غلط */
+  set('H36',{n:hoursTotal});
   set('J36',{f:'SUM(J3:J33)',v:dieselTotal});
   const h26=typeof hoursRow[26]==='number'?hoursRow[26]:0;
   set('J37',{f:'H36-H26',v:r2(hoursTotal-h26)});
@@ -2748,24 +2777,21 @@ function buildSheetXml(layoutSheet,cells){
   return layoutSheet.head+rows.join('')+'</sheetData>'+layoutSheet.tail;
 }
 function buildWorkbook(year){
-  const rep=reportOf();
-  const bySheet={};
-  const only=Number.isInteger(year)?year:null;
-  for(const key of rep.order){
-    if(only!==null&&exportYearOfKey(key)!==only) continue;
-    const m=rep.months[key]; if(m&&typeof m.sheet==='number'&&bySheet[m.sheet]===undefined) bySheet[m.sheet]=key;
-  }
+  const y=Number.isInteger(year)?year:(new Date().getFullYear());
   const files=[];
+  /* v9.19: ١٢ شيت دايمًا — يناير = الشهر ١ … ديسمبر = الشهر ١٢ — وكل واحد ٣١ صف */
   const sheetParts=REPORT_LAYOUT.sheets.map((ls,i)=>{
-    const key=bySheet[i];
-    const cells=key?monthCellMap(key):{};
+    const key=`${y}-${pad(i+1)}`;
+    const cells=monthCellMap(key);
     return {name:`sheet${i+1}.xml`, data:TE.encode(buildSheetXml(ls,cells))};
   });
   const n=REPORT_LAYOUT.sheets.length;
-  let ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default ContentType="application/xml" Extension="xml"/><Default ContentType="application/vnd.openxmlformats-package.relationships+xml" Extension="rels"/><Override ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml" PartName="/xl/workbook.xml"/><Override ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml" PartName="/xl/styles.xml"/><Override ContentType="application/vnd.openxmlformats-officedocument.theme+xml" PartName="/xl/theme/theme1.xml"/>`;
+  let ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default ContentType="application/xml" Extension="xml"/><Default ContentType="application/vnd.openxmlformats-package.relationships+xml" Extension="rels"/><Override ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml" PartName="/xl/workbook.xml"/><Override ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml" PartName="/xl/styles.xml"/><Override ContentType="application/vnd.openxmlformats-officedocument.theme+xml" PartName="/xl/theme/theme1.xml"/><Override ContentType="application/vnd.openxmlformats-package.core-properties+xml" PartName="/docProps/core.xml"/>`;
   for(let i=1;i<=n;i++) ct+=`<Override ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml" PartName="/xl/worksheets/sheet${i}.xml"/>`;
   ct+='</Types>';
-  const rootRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const rootRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
+  const nowIso=new Date().toISOString().replace(/\.\d+Z$/,'Z');
+  const core=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xmlEsc(exportNameDefaultFor(y))}</dc:title><dc:creator>ساعات اللودر</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:modified></cp:coreProperties>`;
   let wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr/><sheets>`;
   REPORT_LAYOUT.sheets.forEach((ls,i)=>{ wb+=`<sheet state="visible" name="${xmlEsc(ls.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`; });
   wb+=`</sheets><definedNames/><calcPr fullCalcOnLoad="1"/></workbook>`;
@@ -2774,6 +2800,7 @@ function buildWorkbook(year){
   rels+=`<Relationship Id="rId${n+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId${n+2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/></Relationships>`;
   files.push({name:'[Content_Types].xml',data:TE.encode(ct)});
   files.push({name:'_rels/.rels',data:TE.encode(rootRels)});
+  files.push({name:'docProps/core.xml',data:TE.encode(core)});
   files.push({name:'xl/workbook.xml',data:TE.encode(wb)});
   files.push({name:'xl/_rels/workbook.xml.rels',data:TE.encode(rels)});
   files.push({name:'xl/styles.xml',data:TE.encode(REPORT_LAYOUT.styles)});
