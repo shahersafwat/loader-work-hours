@@ -94,7 +94,7 @@ function applyTheme(){
 const bridge = window.WorkHours;
 /* الإصدار زي ما التطبيق نفسه بيقراه من الموبايل */
 /* رقم البناء الظاهر جنب الإصدار: ملف الـmanifest بيسمح بـ٣ حروف بس للاسم، فالبناء بيبان من هنا */
-const APP_BUILD=216;
+const APP_BUILD=217;
 function appVersionLabel(){
   try { if(bridge && typeof bridge.appVersion==='function'){ const v=String(bridge.appVersion()||'').trim(); if(v) return v+' · بناء '+APP_BUILD; } } catch(_) {}
   return '';
@@ -2034,8 +2034,10 @@ function importWorkbook(b64){
     if(Object.keys(m.days).length) monthsWithData++;
   });
   if(!order.length) return {ok:false,reason:'empty'};
-  /* ملف مالوش أي يوم فيه بيانات: ما نمسحش اللي موجود عشان ملف مش مفهوم */
-  if(!dayCount) return {ok:false,reason:'nodays'};
+  /* v9.20: ملف الشهور مفهوم بس مفيش فيه ولا يوم بيانات = القالب الفاضي (زي تصدير التطبيق ٢٠٢٧).
+     ده استيراد عادي: التطبيق يبقى فاضي زي الملف بدل ما يترفض. الملف اللي مش مفهوم
+     (ولا شيت شهر فيه) لسه بيترفض فوق بـ 'empty'. */
+  const blank=dayCount===0;
   /* الاستيراد بيحلّ ورديات الملف محل اللي في التطبيق (مش بيضيف عليها)، عشان ما يفضلش يوم قديم مش في الملف */
   const rows=[...newRows.values()];
   let seq=0;
@@ -2058,7 +2060,7 @@ function importWorkbook(b64){
   month=R.month;
   /* بنحتفظ بالملف اللي استورده عشان التصدير يكتب فيه هو، مش في ورقة من عندنا */
   try{ keyWrite('srcbook',b64); }catch(_){}
-  return {ok:true,months:keysOut.length,monthsWithData,days:dayCount,first:keysOut[0],last:keysOut[keysOut.length-1],fileYear,yearConflicts};
+  return {ok:true,blank,months:keysOut.length,monthsWithData,days:dayCount,first:keysOut[0],last:keysOut[keysOut.length-1],fileYear,yearConflicts};
 }
 /* سنة مكتوبة صريحة في التاب: من اسم الشيت، أو من خانة في صف العنوان جنب اسم الشهر */
 function explicitYearOf(sheetName,ws){
@@ -2104,9 +2106,7 @@ function importChunkEnd(){ const b=IMP_BUFFER||''; IMP_BUFFER=null; filePicked(b
 function importPicked(b64){
   const res=importWorkbook(b64);
   if(!res.ok){
-    toast(res.reason==='empty'?'الملف مفيهوش شيتات مفهومة.'
-      :res.reason==='nodays'?'الملف مفيش فيه أي يوم فيه بيانات، فما اتعملش استيراد والبيانات اللي عندك زي ما هي.'
-      :'مقدرتش أقرا الملف. جرّب تاني.');
+    toast(res.reason==='empty'?'الملف مفيهوش شيتات مفهومة.':'مقدرتش اقرا الملف. جرّب تاني.');
     return;
   }
   renderMonth();
@@ -2115,7 +2115,12 @@ function importPicked(b64){
   const conflicts=(res.yearConflicts||[]).length
     ? `<p class="sheet-copy">خد بالك: ${(res.yearConflicts||[]).map(c=>`تاب «${escHtml(c.name)}» مكتوب فيه ${num(c.explicit)} وتواريخه ${num(c.dates)}`).join('، ')}.</p>`
     : '';
-  openSheet('تم استيراد الملف',`<p class="sheet-copy">تم استيراد ${num(res.months)} شهر و${num(res.days)} يوم. الملف الأصلي زي ما هو، والتطبيق شغال على نسخته.</p>${conflicts}<p class="sheet-copy">هيعيد التطبيق تشغيل نفسه دلوقتي عشان يفتح على بيانات الملف من غير أي حاجة قديمة.</p><button type="button" class="primary" id="import-restart">ابدأ من بيانات الملف</button>`);
+  /* v9.20: القالب الفاضي (زي تصدير ٢٠٢٧ من غير أي بيانات) بيستورد عادي والتطبيق يبقى فاضي */
+  const sheetHead=res.blank?'تم استيراد القالب':'تم استيراد الملف';
+  const sheetBody=res.blank
+    ? `<p class="sheet-copy">الملف اللي اخترته قالب فاضي: ${num(res.months)} شهر من غير أي يوم فيه بيانات. اتقرأ عادي، والتطبيق بقى فاضي زي الملف بالظبط.</p>`
+    : `<p class="sheet-copy">تم استيراد ${num(res.months)} شهر و${num(res.days)} يوم. الملف الأصلي زي ما هو، والتطبيق شغال على نسخته.</p>`;
+  openSheet(sheetHead,`${sheetBody}${conflicts}<p class="sheet-copy">هيعيد التطبيق تشغيل نفسه دلوقتي عشان يفتح على بيانات الملف من غير أي حاجة قديمة.</p><button type="button" class="primary" id="import-restart">${res.blank?'ابدأ من قالب فاضي':'ابدأ من بيانات الملف'}</button>`);
   $('import-restart').onclick=closeSheet;
 }
 /* إعادة تشغيل التطبيق: الصفحة بتتبني من الأول من البيانات المحفوظة، وبعدها تفتح على السجل اليومي */
@@ -2726,15 +2731,19 @@ function monthCellMap(key){
   set('K34',{f:'SUM(K3:K33)',v:inTotal});
   set('L34',{f:'I33',v:bal.last===null?0:r2(bal.last)});
   /* سطر الإجمالي التاني والحقوق: نفس معادلات الشركة اللي في شيت ديسمبر */
-  /* v9.19: H36 رقم جاهز مش معادلة — الساعات مكتوبة ٤.٠٤ (ساعات.دقايق)، وجمعها في Excel بيدّي رقم غلط */
-  set('H36',{n:hoursTotal});
+  /* v9.20: H36 معادلة =SUM(H2:H33) زي ملفه بالظبط، عشان الإجمالي يتحدّث لو عدّل أي خانة بإيده.
+     القيمة المخزنة جانبها = مجموع خانات H اللي اتكتبت فعلاً، فالملف ما بيعرضش رقم غير اللي معادلته بتطلعه. */
+  let hoursColSum=0;
+  for(let rr=2;rr<=33;rr++){ const hc=cells['H'+rr]; if(hc&&typeof hc.n==='number') hoursColSum+=hc.n; }
+  hoursColSum=r2(hoursColSum);
+  set('H36',{f:'SUM(H2:H33)',v:hoursColSum});
   set('J36',{f:'SUM(J3:J33)',v:dieselTotal});
-  const h26=typeof hoursRow[26]==='number'?hoursRow[26]:0;
-  set('J37',{f:'H36-H26',v:r2(hoursTotal-h26)});
-  set('J38',{f:'H36',v:hoursTotal});
+  const h26=(cells['H26']&&typeof cells['H26'].n==='number')?cells['H26'].n:0;
+  set('J37',{f:'H36-H26',v:r2(hoursColSum-h26)});
+  set('J38',{f:'H36',v:hoursColSum});
   /* سولار/ساعة = J34/H36 (المنصرف بعد خصم جاز لاستخدام تاني ÷ الساعات)، نفس معادلة صفحة الجاز */
   const dieselNet=otherTot>0?r2(dieselTotal-otherTot):dieselTotal;
-  set('D39',{f:'J34/H36',v:hoursTotal>0?r2(dieselNet/hoursTotal):0});
+  set('D39',{f:'J34/H36',v:hoursColSum>0?r2(dieselNet/hoursColSum):0});
   const s=m.summary||{};
   const oil=typeof s.oilChange==='number'?s.oilChange:null;
   if(oil!==null) set('J39',{n:oil});
@@ -2751,7 +2760,10 @@ function monthCellMap(key){
 function summaryNumbers(key){
   const cells=monthCellMap(key);
   const val=k=>{ const c=cells[k]; if(!c) return null; if('n' in c) return c.n; if('v' in c) return c.v; return null; };
-  const hours=val('H36')||0;
+  /* v9.20: H36 في الشيت معادلة SUM على خانات مكتوبة ٤.٠٤ (ساعات.دقايق)، ومجموعها مش الدقايق الحقيقية.
+     الشاشة بتفضل على الدقايق الحقيقية عشان توافق سطر الإجمالي في الجدول وسجل اليوم. */
+  const trueHours=Math.round(((monthTotals(key)||{}).hours||0)*100)/100;
+  const hours=trueHours;
   return {mins:Math.round(hours*60),hours,spent:val('J36'),dieselNet:val('J34'),
     contractorHours:val('J37'),companyHours:val('J38'),perHour:val('D39'),
     oil:val('J39'),diesel:val('J40'),companyDue:val('J41'),contractorDue:val('J42'),net:val('J43')};

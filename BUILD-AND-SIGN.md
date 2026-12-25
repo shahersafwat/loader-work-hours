@@ -1,7 +1,7 @@
 # ساعات اللودر — source, build and signing
 
-Package `com.loader.workhours`. Current tree = versionName 9.19, versionCode 216
-(the signed build shipped as `/downloads/loader-work-hours-v9.19-build216-83276915.apk`).
+Package `com.loader.workhours`. Current tree = versionName 9.20, versionCode 217
+(built as `/downloads/loader-work-hours-v9.20-build217-7dbff283.apk`; not published yet).
 
 versionName can now change length: `patch_manifest2.py` rebuilds the manifest string pool
 instead of overwriting the old entry in place, so 9.9 -> 9.10 works (it patches the file's
@@ -61,15 +61,19 @@ payload byte for byte (only the manifest differs, because of the version bump).
 
 - keystore: not stored in this repository; alias `androiddebugkey` (the standard
   Android debug key).
-- certificate SHA-256 (builds 9.19 / 216 onwards):
-  `ed2a8542bc4d21bb96642ed4fc81d4981db9eb94383263e45bfad71409565710`
+- certificate SHA-256 (builds 9.20 / 217 onwards):
+  `b8e1145588c90a0cf3ca2f435e74bb4afd2212ab021d12a4d08893b7c5aa85fe`
   (DN `CN=Android Debug, O=Android, C=US`).
-- Earlier builds (up to 9.18 / 215) were signed with
-  `157568dc88c10c708f6066fd7ab3c4fe3607931a4f09f9d2938bebba792f5541`. That key was
-  lost with the build session, so 9.19 is the first build of the new key: it does not
-  install over 9.18. He had to export December, uninstall, install 9.19 and import the
-  file back (the import path reads the old export, verified).
-- Every build from 9.19 on must keep this key, and always raise versionCode.
+- The keystore for that key lives OUTSIDE this repository, in the agent workspace that
+  survives environment rebuilds:
+  `/workspace/signing/loader-work-hours.jks`, alias `androiddebugkey`, password in
+  `/workspace/signing/keystore.pass` (mode 600). Read it from there; never commit it.
+  The earlier sessions kept it in `/tmp`, which does not survive, so it was lost twice:
+  - up to 9.18 / 215: `157568dc88c10c708f6066fd7ab3c4fe3607931a4f09f9d2938bebba792f5541` (lost)
+  - 9.19 / 216: `ed2a8542bc4d21bb96642ed4fc81d4981db9eb94383263e45bfad71409565710` (lost)
+  Each loss forces a full uninstall + reinstall, because Android refuses an update signed
+  with a different key.
+- Every build from 9.20 on must keep this key, and always raise versionCode.
 - The keystore is private. Keep it out of this repository, public links and anything he
   might share; it is the only thing that lets him update in place.
 
@@ -116,6 +120,24 @@ and diff the entry list against the previous build: only
   exporting the same data from the old and new build and comparing bytes.
 - Arabic RTL UI, 24-hour times, Arabic-Indic digits through `num()`, sized for
   his phone.
+
+## What 9.20 / build 217 changed
+
+- **H36 (اجمالي ساعات العمل) is a formula again**: `=SUM(H2:H33)`, exactly as in his own
+  file, so editing a day by hand updates the total. The cached value written beside the
+  formula is the arithmetic sum of the H cells the export writes, so the file never shows
+  a number its own formula would not produce. J37 (`H36-H26`), J38 (`H36`) and D39
+  (`J34/H36`) are cached off that same sum.
+  Known consequence, inherited from his file's format: H is written hours.minutes
+  (10.04 = 10h04), so SUM is only right while the minutes parts add up below 60. With
+  15.34 + 5.04 it gives 20.38 (correct); with 15.34 + 5.30 it gives 20.64 where the real
+  total is 21.04. He asked for the SUM, so the SUM ships.
+- **A blank template imports.** A workbook whose twelve month sheets parse but hold no day
+  rows (the empty 2027 export) used to be rejected with «الملف مفيش فيه أي يوم فيه بيانات».
+  It now imports: the app ends up empty like the file, with its own sheet saying so.
+  Files that are not understood at all (no month sheet) are still refused.
+- The app's own month numbers (summary card, month footer, day log) stay on real minutes,
+  not on the sheet's hours.minutes SUM, so the screen never contradicts itself.
 
 ## What v8.2 / build 93 changed
 
