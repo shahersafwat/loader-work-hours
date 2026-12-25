@@ -1,7 +1,8 @@
 # ساعات اللودر — source, build and signing
 
 Package `com.loader.workhours`. Current tree = versionName 9.20, versionCode 217
-(built as `/downloads/loader-work-hours-v9.20-build217-7dbff283.apk`; not published yet).
+(shipped as release v9.20, asset `loader-work-hours-v9.20-build217-7dbff283.apk`,
+sha256 `7dbff283576402033ee4d0c568432f5170239b14459245f4140462e6c2fcf855`).
 
 versionName can now change length: `patch_manifest2.py` rebuilds the manifest string pool
 instead of overwriting the old entry in place, so 9.9 -> 9.10 works (it patches the file's
